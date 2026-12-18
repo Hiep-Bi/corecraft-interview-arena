@@ -725,6 +725,7 @@ export const ArchitectureLabView: React.FC = () => {
               return (
                 <div
                   key={node.id}
+                  onClick={(e) => e.stopPropagation()}
                   onPointerDown={(e) => handleNodePointerDown(e, node)}
                   onPointerMove={handleNodePointerMove}
                   onPointerUp={handleNodePointerUp}
