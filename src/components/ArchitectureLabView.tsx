@@ -33,17 +33,16 @@ import {
   type TrafficProfile,
 } from '../utils/trafficSimulator';
 import { RichText } from './RichText';
+import { useLang } from '../i18n/LanguageContext';
+import {
+  PROFILE_LABELS_I18N,
+  localizeCatalogItem,
+  localizeMission,
+  localizeSimSummary,
+} from '../i18n/labI18n';
 
 const CANVAS_W = 860;
 const CANVAS_H = 440;
-
-const PROFILE_LABELS: Record<TrafficProfile, string> = {
-  steady: 'Ổn định (75% Read / 25% Write)',
-  'read-heavy': 'Read-Heavy 92% (Tin tức / URL)',
-  'flash-sale': 'Flash Sale Spike (75% Write)',
-  'ddos-bot': 'Tấn công Bot DDoS (75% Bot)',
-  'ai-inference': 'AI LLM Prompts (85% Semantic Cacheable)',
-};
 
 const NODE_COLORS: Record<LabNodeType, string> = {
   users: 'cyan',
@@ -61,6 +60,7 @@ const NODE_COLORS: Record<LabNodeType, string> = {
 let nodeCounter = 100;
 
 export const ArchitectureLabView: React.FC = () => {
+  const { lang, pick } = useLang();
   const [activeMissionId, setActiveMissionId] = useState<string>(LAB_MISSIONS[0].id);
   const [nodes, setNodes] = useState<LabNode[]>(() =>
     LAB_MISSIONS[0].initialNodes.map((n) => ({ ...n }))
@@ -86,12 +86,25 @@ export const ArchitectureLabView: React.FC = () => {
     offsetY: number;
   } | null>(null);
 
-  const activeMission: LabMission | null =
+  const rawActiveMission: LabMission | null =
     LAB_MISSIONS.find((m) => m.id === activeMissionId) ?? null;
+  const activeMission: LabMission | null = rawActiveMission
+    ? localizeMission(rawActiveMission, lang)
+    : null;
 
-  const sim = useMemo(
+  const localizedCatalog = useMemo(
+    () => COMPONENT_CATALOG.map((item) => localizeCatalogItem(item, lang)),
+    [lang]
+  );
+
+  const rawSim = useMemo(
     () => simulateArchitecture(nodes, edges, incomingQps, profile),
     [nodes, edges, incomingQps, profile]
+  );
+
+  const sim = useMemo(
+    () => localizeSimSummary(rawSim, nodes, profile, incomingQps, lang),
+    [rawSim, nodes, profile, incomingQps, lang]
   );
 
   const selectedNode = nodes.find((n) => n.id === selectedNodeId) ?? null;
@@ -177,7 +190,7 @@ export const ArchitectureLabView: React.FC = () => {
   const handleCanvasDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     const type = e.dataTransfer.getData('application/x-corecraft-node') as LabNodeType;
-    const item = COMPONENT_CATALOG.find((c) => c.type === type);
+    const item = localizedCatalog.find((c) => c.type === type);
     if (!item || !canvasRef.current) return;
 
     const rect = canvasRef.current.getBoundingClientRect();
@@ -283,27 +296,35 @@ export const ArchitectureLabView: React.FC = () => {
         <div className="lab-missions-row">
           <div className="lab-title-badge">
             <Zap size={16} className="text-amber" />
-            <strong>Phòng Lab Kéo Thả &amp; Mô phỏng Traffic</strong>
+            <strong>
+              {pick(
+                'Phòng Lab Kéo Thả & Mô phỏng Traffic',
+                'Interactive Drag & Drop Traffic Lab'
+              )}
+            </strong>
           </div>
 
           <div className="mission-pills">
-            {LAB_MISSIONS.map((m, idx) => (
-              <button
-                key={m.id}
-                type="button"
-                className={activeMissionId === m.id ? 'is-active' : ''}
-                onClick={() => loadMission(m)}
-              >
-                <span className="m-idx">#{idx + 1}</span>
-                <span>{m.badge}</span>
-              </button>
-            ))}
+            {LAB_MISSIONS.map((rawM, idx) => {
+              const m = localizeMission(rawM, lang);
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  className={activeMissionId === m.id ? 'is-active' : ''}
+                  onClick={() => loadMission(rawM)}
+                >
+                  <span className="m-idx">#{idx + 1}</span>
+                  <span>{m.badge}</span>
+                </button>
+              );
+            })}
             <button
               type="button"
               className={activeMissionId === 'free-sandbox' ? 'is-active' : ''}
               onClick={loadFreeSandbox}
             >
-              <Sparkles size={13} /> Tự do (Sandbox)
+              <Sparkles size={13} /> {pick('Tự do (Sandbox)', 'Free Sandbox')}
             </button>
           </div>
         </div>
@@ -321,7 +342,8 @@ export const ArchitectureLabView: React.FC = () => {
                 <strong>{activeMission.title}</strong>
                 {missionPassed && (
                   <span className="mission-pass-chip">
-                    <CheckCircle2 size={13} /> ĐẠT CHUẨN PRODUCTION!
+                    <CheckCircle2 size={13} />{' '}
+                    {pick('ĐẠT CHUẨN PRODUCTION!', 'PRODUCTION READY!')}
                   </span>
                 )}
               </div>
@@ -332,7 +354,8 @@ export const ArchitectureLabView: React.FC = () => {
                 <div className="mission-hint-box">
                   <Lightbulb size={14} className="text-amber" />
                   <span>
-                    <strong>Gợi ý kiến trúc:</strong> {activeMission.hint}
+                    <strong>{pick('Gợi ý kiến trúc:', 'Architecture Hint:')}</strong>{' '}
+                    {activeMission.hint}
                   </span>
                 </div>
               )}
@@ -362,7 +385,9 @@ export const ArchitectureLabView: React.FC = () => {
                   sim.monthlyCostUsd <= activeMission.targetMaxCostUsd ? 'is-ok' : 'is-fail'
                 }`}
               >
-                <span>Chi phí ≤ ${activeMission.targetMaxCostUsd}</span>
+                <span>
+                  {pick('Chi phí', 'Cost')} ≤ ${activeMission.targetMaxCostUsd}
+                </span>
                 <strong>${sim.monthlyCostUsd}/mo</strong>
               </div>
               <button
@@ -370,7 +395,10 @@ export const ArchitectureLabView: React.FC = () => {
                 className="btn-ghost-sm"
                 onClick={() => setShowHint((v) => !v)}
               >
-                <Lightbulb size={13} /> {showHint ? 'Ẩn gợi ý' : 'Xem gợi ý'}
+                <Lightbulb size={13} />{' '}
+                {showHint
+                  ? pick('Ẩn gợi ý', 'Hide Hint')
+                  : pick('Xem gợi ý', 'Show Hint')}
               </button>
             </div>
           </div>
@@ -381,7 +409,7 @@ export const ArchitectureLabView: React.FC = () => {
           <div className="lab-slider-ctrl">
             <div className="lab-ctrl-label">
               <Activity size={14} className="text-cyan" />
-              <span>Lưu lượng Traffic:</span>
+              <span>{pick('Lưu lượng Traffic:', 'Incoming Traffic:')}</span>
               <strong className="text-cyan">{incomingQps.toLocaleString()} QPS</strong>
             </div>
             <input
@@ -398,11 +426,11 @@ export const ArchitectureLabView: React.FC = () => {
             className="diff-select"
             value={profile}
             onChange={(e) => setProfile(e.target.value as TrafficProfile)}
-            aria-label="Kịch bản lưu lượng"
+            aria-label={pick('Kịch bản lưu lượng', 'Traffic workload profile')}
           >
-            {Object.entries(PROFILE_LABELS).map(([k, lbl]) => (
+            {(Object.keys(PROFILE_LABELS_I18N) as TrafficProfile[]).map((k) => (
               <option key={k} value={k}>
-                {lbl}
+                {PROFILE_LABELS_I18N[k][lang]}
               </option>
             ))}
           </select>
@@ -419,9 +447,12 @@ export const ArchitectureLabView: React.FC = () => {
               <Link2 size={14} />
               {connectMode
                 ? connectFromId
-                  ? 'Đang nối... Chọn node đích!'
-                  : 'Chế độ Nối dây (Bấm nguồn → đích)'
-                : 'Nối dây giữa 2 Node'}
+                  ? pick('Đang nối... Chọn node đích!', 'Connecting... Pick target node!')
+                  : pick(
+                      'Chế độ Nối dây (Bấm nguồn → đích)',
+                      'Connect Mode (Click source → target)'
+                    )
+                : pick('Nối dây giữa 2 Node', 'Connect Nodes')}
             </button>
 
             <button
@@ -430,14 +461,16 @@ export const ArchitectureLabView: React.FC = () => {
               onClick={() => setIsAnimating((v) => !v)}
             >
               {isAnimating ? <Pause size={13} /> : <Play size={13} />}
-              {isAnimating ? 'Dừng luồng' : 'Chạy luồng'}
+              {isAnimating
+                ? pick('Dừng luồng', 'Pause Flow')
+                : pick('Chạy luồng', 'Resume Flow')}
             </button>
 
             <button
               type="button"
               className="btn-ghost-sm"
               onClick={() =>
-                activeMission ? loadMission(activeMission) : loadFreeSandbox()
+                rawActiveMission ? loadMission(rawActiveMission) : loadFreeSandbox()
               }
             >
               <RotateCcw size={13} /> Reset
@@ -452,16 +485,19 @@ export const ArchitectureLabView: React.FC = () => {
         <aside className="lab-palette">
           <div className="lab-panel-title">
             <Plus size={14} className="text-cyan" />
-            <span>Kéo thả linh kiện vào Sơ đồ</span>
+            <span>{pick('Kéo thả linh kiện vào Sơ đồ', 'Drag Components onto Canvas')}</span>
           </div>
           <div className="palette-list">
-            {COMPONENT_CATALOG.map((item) => (
+            {localizedCatalog.map((item) => (
               <div
                 key={item.type}
                 draggable
                 onDragStart={(e) => handlePaletteDragStart(e, item.type)}
                 className={`palette-item xray-${item.color}`}
-                title="Kéo thả vào vùng sơ đồ bên phải, hoặc bấm nút + để thêm nhanh"
+                title={pick(
+                  'Kéo thả vào vùng sơ đồ bên phải, hoặc bấm nút + để thêm nhanh',
+                  'Drag onto the canvas on the right, or click + to add quickly'
+                )}
               >
                 <GripVertical size={14} className="palette-grip" />
                 <div className="palette-info">
@@ -478,7 +514,7 @@ export const ArchitectureLabView: React.FC = () => {
                       100 + ((nodes.length * 55) % 240)
                     )
                   }
-                  aria-label={`Thêm ${item.label}`}
+                  aria-label={pick(`Thêm ${item.label}`, `Add ${item.label}`)}
                 >
                   <Plus size={13} />
                 </button>
@@ -492,7 +528,7 @@ export const ArchitectureLabView: React.FC = () => {
           {/* Live KPI Ribbon */}
           <div className="lab-kpi-ribbon">
             <div className="rkpi">
-              <span>Success Rate (User thật)</span>
+              <span>{pick('Success Rate (User thật)', 'Success Rate (Real Users)')}</span>
               <strong
                 className={
                   sim.successRatePct >= 99
@@ -520,7 +556,7 @@ export const ArchitectureLabView: React.FC = () => {
               </strong>
             </div>
             <div className="rkpi">
-              <span>Đã xử lý / Bị rớt</span>
+              <span>{pick('Đã xử lý / Bị rớt', 'Handled / Dropped')}</span>
               <strong>
                 <span className="text-emerald">{formatQps(sim.handledLegitQps)}</span> /{' '}
                 <span className={sim.droppedLegitQps > 0 ? 'text-rose' : 'text-muted'}>
@@ -530,14 +566,14 @@ export const ArchitectureLabView: React.FC = () => {
             </div>
             {sim.botQps > 0 && (
               <div className="rkpi">
-                <span>Bot DDoS đã chặn</span>
+                <span>{pick('Bot DDoS đã chặn', 'DDoS Bots Blocked')}</span>
                 <strong className="text-cyan">
                   {formatQps(sim.blockedBotQps)} / {formatQps(sim.botQps)}
                 </strong>
               </div>
             )}
             <div className="rkpi">
-              <span>Chi phí ước tính</span>
+              <span>{pick('Chi phí ước tính', 'Est. Monthly Cost')}</span>
               <strong className="text-violet">
                 <DollarSign size={13} style={{ display: 'inline', verticalAlign: '-2px' }} />
                 {sim.monthlyCostUsd}/mo
@@ -558,9 +594,18 @@ export const ArchitectureLabView: React.FC = () => {
             <div className="canvas-guide-pill">
               {connectMode
                 ? connectFromId
-                  ? '🔗 Bấm vào Node ĐÍCH để hoàn tất đường nối (bấm lại nguồn để hủy)'
-                  : '🔗 Chế độ Nối dây: Bấm Node NGUỒN rồi bấm Node ĐÍCH • Bấm vào nhãn dây để xóa dây'
-                : '✋ Kéo Node để sắp xếp • Kéo linh kiện từ cột trái thả vào đây • Bấm vào nhãn dây giữa 2 node để ngắt kết nối'}
+                  ? pick(
+                      '🔗 Bấm vào Node ĐÍCH để hoàn tất đường nối (bấm lại nguồn để hủy)',
+                      '🔗 Click the TARGET node to connect (click source again to cancel)'
+                    )
+                  : pick(
+                      '🔗 Chế độ Nối dây: Bấm Node NGUỒN rồi bấm Node ĐÍCH • Bấm vào nhãn dây để xóa dây',
+                      '🔗 Connect Mode: Click SOURCE then TARGET node • Click an edge badge to disconnect'
+                    )
+                : pick(
+                    '✋ Kéo Node để sắp xếp • Kéo linh kiện từ cột trái thả vào đây • Bấm vào nhãn dây giữa 2 node để ngắt kết nối',
+                    '✋ Drag nodes to rearrange • Drag components from the left panel • Click any edge badge to cut a link'
+                  )}
             </div>
 
             {/* SVG Edges with Animated Flow */}
@@ -656,7 +701,10 @@ export const ArchitectureLabView: React.FC = () => {
                     e.stopPropagation();
                     deleteEdge(edge.id);
                   }}
-                  title="Bấm để ngắt đường nối này (để chèn Load Balancer / Cache / Queue vào giữa)"
+                  title={pick(
+                    'Bấm để ngắt đường nối này (để chèn Load Balancer / Cache / Queue vào giữa)',
+                    'Click to disconnect this edge (so you can insert a Load Balancer / Cache / Queue in between)'
+                  )}
                 >
                   <span>{formatQps(flow)}/s</span>
                   <span className="edge-del-x">×</span>
@@ -709,7 +757,7 @@ export const ArchitectureLabView: React.FC = () => {
                   ) : (
                     <div className="lab-node-stats">
                       <span className="text-cyan">
-                        Phát {formatQps(metric?.incomingQps ?? 0)} QPS
+                        {pick('Phát', 'Emit')} {formatQps(metric?.incomingQps ?? 0)} QPS
                       </span>
                     </div>
                   )}
@@ -724,7 +772,9 @@ export const ArchitectureLabView: React.FC = () => {
               <div className="diag-alert is-danger">
                 <AlertTriangle size={16} />
                 <div>
-                  <strong>Phát hiện nút thắt quá tải:</strong>{' '}
+                  <strong>
+                    {pick('Phát hiện nút thắt quá tải:', 'Overloaded Bottlenecks Detected:')}
+                  </strong>{' '}
                   {sim.bottlenecks.join(' • ')}
                 </div>
               </div>
@@ -732,7 +782,16 @@ export const ArchitectureLabView: React.FC = () => {
               <div className="diag-alert is-ok">
                 <CheckCircle2 size={16} />
                 <div>
-                  <strong>Hệ thống đang chịu tải khỏe mạnh!</strong> Toàn bộ các tầng đều dưới ngưỡng quá tải.
+                  <strong>
+                    {pick(
+                      'Hệ thống đang chịu tải khỏe mạnh!',
+                      'Architecture is healthy under load!'
+                    )}
+                  </strong>{' '}
+                  {pick(
+                    'Toàn bộ các tầng đều dưới ngưỡng quá tải.',
+                    'All tiers are operating safely below saturation.'
+                  )}
                 </div>
               </div>
             ) : null}
@@ -754,12 +813,15 @@ export const ArchitectureLabView: React.FC = () => {
         <aside className="lab-inspector">
           <div className="lab-panel-title">
             <Sliders size={14} className="text-cyan" />
-            <span>Tinh chỉnh thông số Node</span>
+            <span>{pick('Tinh chỉnh thông số Node', 'Node Inspector & Tuner')}</span>
           </div>
 
           {!selectedNode ? (
             <div className="inspector-empty">
-              Bấm vào bất kỳ thành phần nào trên sơ đồ để tinh chỉnh số **Replicas / Shards**, **Cache Hit Rate**, **Thuật toán Load Balancing**, hoặc xóa node.
+              {pick(
+                'Bấm vào bất kỳ thành phần nào trên sơ đồ để tinh chỉnh số Replicas / Shards, Cache Hit Rate, Thuật toán Load Balancing, hoặc xóa node.',
+                'Click any component on the canvas to tune Replicas / Shards, Cache Hit Rate, Load Balancing Algorithm, or delete the node.'
+              )}
             </div>
           ) : (
             <div className="inspector-body">
@@ -775,45 +837,45 @@ export const ArchitectureLabView: React.FC = () => {
                     type="button"
                     className="btn-danger-sm"
                     onClick={() => deleteNode(selectedNode.id)}
-                    title="Xóa thành phần này"
+                    title={pick('Xóa thành phần này', 'Delete this component')}
                   >
-                    <Trash2 size={13} /> Xóa
+                    <Trash2 size={13} /> {pick('Xóa', 'Delete')}
                   </button>
                 )}
               </div>
 
               <p className="insp-desc">
-                {COMPONENT_CATALOG.find((c) => c.type === selectedNode.type)?.whatItDoes}
+                {localizedCatalog.find((c) => c.type === selectedNode.type)?.whatItDoes}
               </p>
 
               {/* Node live telemetry */}
               {sim.nodeMetrics[selectedNode.id] && selectedNode.type !== 'users' && (
                 <div className="insp-metrics-box">
                   <div>
-                    <span>Tải vào:</span>{' '}
+                    <span>{pick('Tải vào:', 'Incoming Load:')}</span>{' '}
                     <strong>
                       {sim.nodeMetrics[selectedNode.id].incomingQps.toLocaleString()} QPS
                     </strong>
                   </div>
                   <div>
-                    <span>Công suất tối đa:</span>{' '}
+                    <span>{pick('Công suất tối đa:', 'Max Capacity:')}</span>{' '}
                     <strong>
                       {sim.nodeMetrics[selectedNode.id].totalCapacity.toLocaleString()} QPS
                     </strong>
                   </div>
                   <div>
-                    <span>Mức sử dụng:</span>{' '}
+                    <span>{pick('Mức sử dụng:', 'Utilization:')}</span>{' '}
                     <strong className={`stat-${sim.nodeMetrics[selectedNode.id].status}`}>
                       {sim.nodeMetrics[selectedNode.id].utilizationPct}%
                     </strong>
                   </div>
                   <div>
-                    <span>Độ trễ tầng này:</span>{' '}
+                    <span>{pick('Độ trễ tầng này:', 'Tier Latency:')}</span>{' '}
                     <strong>{sim.nodeMetrics[selectedNode.id].latencyMs} ms</strong>
                   </div>
                   {sim.nodeMetrics[selectedNode.id].absorbedQps > 0 && (
                     <div>
-                      <span>Đã hấp thụ / chặn:</span>{' '}
+                      <span>{pick('Đã hấp thụ / chặn:', 'Absorbed / Blocked:')}</span>{' '}
                       <strong className="text-emerald">
                         {sim.nodeMetrics[selectedNode.id].absorbedQps.toLocaleString()} QPS
                       </strong>
@@ -834,8 +896,8 @@ export const ArchitectureLabView: React.FC = () => {
                     <div className="slider-top">
                       <span>
                         {selectedNode.type === 'shard-db'
-                          ? 'Số Shards / Read Replicas'
-                          : 'Số Replicas / Instances'}
+                          ? pick('Số Shards / Read Replicas', 'Shards / Read Replicas')
+                          : pick('Số Replicas / Instances', 'Replicas / Instances')}
                       </span>
                       <strong>
                         ×{selectedNode.replicas} ($
@@ -877,7 +939,9 @@ export const ArchitectureLabView: React.FC = () => {
                   {selectedNode.type === 'lb' && (
                     <label className="insp-slider">
                       <div className="slider-top">
-                        <span>Thuật toán Load Balancing</span>
+                        <span>
+                          {pick('Thuật toán Load Balancing', 'Load Balancing Algorithm')}
+                        </span>
                       </div>
                       <select
                         className="diff-select"
@@ -888,12 +952,23 @@ export const ArchitectureLabView: React.FC = () => {
                           })
                         }
                       >
-                        <option value="round-robin">Round Robin (Chia đều nhánh)</option>
+                        <option value="round-robin">
+                          {pick(
+                            'Round Robin (Chia đều nhánh)',
+                            'Round Robin (Equal Split)'
+                          )}
+                        </option>
                         <option value="least-conn">
-                          Weighted Least-Conn (Chia theo công suất)
+                          {pick(
+                            'Weighted Least-Conn (Chia theo công suất)',
+                            'Weighted Least-Conn (Capacity-Aware)'
+                          )}
                         </option>
                         <option value="consistent-hash">
-                          Consistent Hash / Prefix-Aware (Tối ưu Cache/AI)
+                          {pick(
+                            'Consistent Hash / Prefix-Aware (Tối ưu Cache/AI)',
+                            'Consistent Hash / Prefix-Aware (Cache & AI Affinity)'
+                          )}
                         </option>
                       </select>
                     </label>
@@ -903,7 +978,7 @@ export const ArchitectureLabView: React.FC = () => {
                     <>
                       <label className="insp-slider">
                         <div className="slider-top">
-                          <span>Tỷ lệ lọc Bot DDoS</span>
+                          <span>{pick('Tỷ lệ lọc Bot DDoS', 'DDoS Bot Filter Rate')}</span>
                           <strong>{Math.round((selectedNode.blockBotPct ?? 0.95) * 100)}%</strong>
                         </div>
                         <input
@@ -942,7 +1017,12 @@ export const ArchitectureLabView: React.FC = () => {
                   {selectedNode.type === 'queue' && (
                     <label className="insp-slider">
                       <div className="slider-top">
-                        <span>Khả năng san phẳng Spike (Load Leveling)</span>
+                        <span>
+                          {pick(
+                            'Khả năng san phẳng Spike (Load Leveling)',
+                            'Spike Smoothing (Load Leveling)'
+                          )}
+                        </span>
                         <strong>
                           {Math.round((selectedNode.smoothingFactor ?? 0.72) * 100)}%
                         </strong>
@@ -973,7 +1053,11 @@ export const ArchitectureLabView: React.FC = () => {
                   setConnectFromId(selectedNode.id);
                 }}
               >
-                <Link2 size={14} /> Nối dây từ "{selectedNode.label}" sang node khác
+                <Link2 size={14} />{' '}
+                {pick(
+                  `Nối dây từ "${selectedNode.label}" sang node khác`,
+                  `Connect "${selectedNode.label}" to another node`
+                )}
               </button>
             </div>
           )}
@@ -981,17 +1065,26 @@ export const ArchitectureLabView: React.FC = () => {
           {/* Quick How-To */}
           <div className="insp-howto">
             <div className="mu-label">
-              <Cpu size={13} /> Cách dùng nhanh (3 bước)
+              <Cpu size={13} /> {pick('Cách dùng nhanh (3 bước)', 'Quick Start (3 Steps)')}
             </div>
             <ol>
               <li>
-                <strong>Kéo linh kiện</strong> từ cột trái thả vào sơ đồ (hoặc bấm <code>+</code>).
+                {pick(
+                  <><strong>Kéo linh kiện</strong> từ cột trái thả vào sơ đồ (hoặc bấm <code>+</code>).</>,
+                  <><strong>Drag components</strong> from the left panel onto the canvas (or click <code>+</code>).</>
+                )}
               </li>
               <li>
-                Bấm vào <strong>nhãn dây <code>×</code></strong> để cắt dây cũ, rồi bấm <strong>Nối dây</strong> để chèn Load Balancer / Cache / Queue vào giữa!
+                {pick(
+                  <>Bấm vào <strong>nhãn dây <code>×</code></strong> để cắt dây cũ, rồi bấm <strong>Nối dây</strong> để chèn Load Balancer / Cache / Queue vào giữa!</>,
+                  <>Click an <strong>edge badge <code>×</code></strong> to cut an existing link, then use <strong>Connect Nodes</strong> to insert a Load Balancer / Cache / Queue!</>
+                )}
               </li>
               <li>
-                Bấm từng node để tăng <strong>Replicas / Hit Rate</strong> và nhìn tải giảm xanh ngay lập tức!
+                {pick(
+                  <>Bấm từng node để tăng <strong>Replicas / Hit Rate</strong> và nhìn tải giảm xanh ngay lập tức!</>,
+                  <>Click any node to scale <strong>Replicas / Hit Rate</strong> and watch overloaded tiers turn green live!</>
+                )}
               </li>
             </ol>
           </div>

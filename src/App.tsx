@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Compass, Cpu, LayoutGrid, Trophy, Zap } from 'lucide-react';
+import { Compass, Cpu, Globe, LayoutGrid, Trophy, Zap } from 'lucide-react';
 import { ALL_PROBLEMS, isCodingProblem, isSystemDesignProblem } from './data';
 import { DashboardView } from './components/DashboardView';
 import { CodingWorkspace } from './components/CodingWorkspace';
 import { SystemDesignWorkspace } from './components/SystemDesignWorkspace';
 import { PatternAtlasView } from './components/PatternAtlasView';
 import { ArchitectureLabView } from './components/ArchitectureLabView';
+import { useLang } from './i18n/LanguageContext';
 
 const STORAGE_KEY = 'corecraft_solved_ids_v1';
 
@@ -16,6 +17,7 @@ type ViewMode =
   | { type: 'problem'; problemId: string };
 
 export const App: React.FC = () => {
+  const { lang, setLang, pick } = useLang();
   const [view, setView] = useState<ViewMode>({ type: 'dashboard' });
   const [solvedIds, setSolvedIds] = useState<Set<string>>(() => {
     try {
@@ -74,7 +76,7 @@ export const App: React.FC = () => {
             onClick={() => setView({ type: 'dashboard' })}
           >
             <LayoutGrid size={15} />
-            Kho bài tập ({ALL_PROBLEMS.length})
+            {pick(`Kho bài tập (${ALL_PROBLEMS.length})`, `Problem Bank (${ALL_PROBLEMS.length})`)}
           </button>
           <button
             type="button"
@@ -82,7 +84,7 @@ export const App: React.FC = () => {
             onClick={() => setView({ type: 'lab' })}
           >
             <Zap size={15} />
-            Lab Kéo Thả &amp; Traffic
+            {pick('Lab Kéo Thả & Traffic', 'Drag & Drop Traffic Lab')}
           </button>
           <button
             type="button"
@@ -90,15 +92,38 @@ export const App: React.FC = () => {
             onClick={() => setView({ type: 'atlas' })}
           >
             <Compass size={15} />
-            Bản đồ Dạng bài
+            {pick('Bản đồ Dạng bài', 'Pattern Atlas')}
           </button>
         </nav>
 
         <div className="top-nav-right">
-          <div className="score-pill" title="Số bài đã chinh phục">
+          {/* Bilingual VI / EN Switcher */}
+          <div className="lang-switcher" role="group" aria-label="Language switch">
+            <Globe size={13} className="lang-globe" />
+            <button
+              type="button"
+              className={lang === 'vi' ? 'is-active' : ''}
+              onClick={() => setLang('vi')}
+            >
+              VI
+            </button>
+            <button
+              type="button"
+              className={lang === 'en' ? 'is-active' : ''}
+              onClick={() => setLang('en')}
+            >
+              EN
+            </button>
+          </div>
+
+          <div
+            className="score-pill"
+            title={pick('Số bài đã chinh phục', 'Problems solved')}
+          >
             <Trophy size={14} className="text-amber" />
             <span>
-              <strong>{solvedIds.size}</strong>/{ALL_PROBLEMS.length} đã xong
+              <strong>{solvedIds.size}</strong>/{ALL_PROBLEMS.length}{' '}
+              {pick('đã xong', 'solved')}
             </span>
           </div>
         </div>

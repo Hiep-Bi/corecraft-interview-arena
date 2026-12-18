@@ -16,6 +16,7 @@ import {
 import type { CodeXRayAnnotation, HighlightColor, ThinkingStep } from '../types';
 import { tokenizeJsLine } from '../utils/syntaxHighlight';
 import { RichText } from './RichText';
+import { useLang } from '../i18n/LanguageContext';
 
 interface CodeXRayViewerProps {
   code: string;
@@ -40,6 +41,7 @@ export const CodeXRayViewer: React.FC<CodeXRayViewerProps> = ({
   thinkingProgression,
   onCopyToEditor,
 }) => {
+  const { pick } = useLang();
   const [selectedId, setSelectedId] = useState<string>(annotations[0]?.id ?? '');
   const [guideMode, setGuideMode] = useState<'step-by-step' | 'full-xray'>('step-by-step');
   const [understoodIds, setUnderstoodIds] = useState<Set<string>>(new Set());
@@ -103,10 +105,17 @@ export const CodeXRayViewer: React.FC<CodeXRayViewerProps> = ({
           <Footprints size={18} className="text-cyan" />
           <div>
             <div className="xray-banner-title">
-              Hướng dẫn giải từng bước &amp; Giải phẫu Code X-Ray
+              {pick(
+                'Hướng dẫn giải từng bước & Giải phẫu Code X-Ray',
+                'Step-by-Step Solution Guide & Interactive Code X-Ray'
+              )}
             </div>
             <div className="xray-banner-sub">
-              Dạng bài: <strong>{primaryPattern}</strong> • Đi qua từng bước để hiểu bản chất trước khi tự code tay
+              {pick('Dạng bài:', 'Pattern:')} <strong>{primaryPattern}</strong> •{' '}
+              {pick(
+                'Đi qua từng bước để hiểu bản chất trước khi tự code tay',
+                'Walk step by step to master the core invariants before hand-coding'
+              )}
             </div>
           </div>
         </div>
@@ -117,14 +126,14 @@ export const CodeXRayViewer: React.FC<CodeXRayViewerProps> = ({
               className={guideMode === 'step-by-step' ? 'is-active' : ''}
               onClick={() => setGuideMode('step-by-step')}
             >
-              <Footprints size={12} /> Từng bước
+              <Footprints size={12} /> {pick('Từng bước', 'Step-by-Step')}
             </button>
             <button
               type="button"
               className={guideMode === 'full-xray' ? 'is-active' : ''}
               onClick={() => setGuideMode('full-xray')}
             >
-              <Microscope size={12} /> Toàn bộ X-Ray
+              <Microscope size={12} /> {pick('Toàn bộ X-Ray', 'Full X-Ray')}
             </button>
           </div>
           {onCopyToEditor && (
@@ -132,10 +141,13 @@ export const CodeXRayViewer: React.FC<CodeXRayViewerProps> = ({
               type="button"
               className="btn-ghost-sm"
               onClick={() => onCopyToEditor(code)}
-              title="Chép code chuẩn sang editor bên phải để chạy thử"
+              title={pick(
+                'Chép code chuẩn sang editor bên phải để chạy thử',
+                'Load reference solution into editor to run tests'
+              )}
             >
               <Sparkles size={14} />
-              Chạy thử code chuẩn
+              {pick('Chạy thử code chuẩn', 'Load Reference Solution')}
             </button>
           )}
         </div>
@@ -146,7 +158,10 @@ export const CodeXRayViewer: React.FC<CodeXRayViewerProps> = ({
         <div className="step-roadmap-card">
           <div className="step-roadmap-top">
             <span className="step-roadmap-label">
-              Lộ trình hiểu lời giải ({understoodIds.size}/{annotations.length} bước đã nắm vững)
+              {pick(
+                `Lộ trình hiểu lời giải (${understoodIds.size}/${annotations.length} bước đã nắm vững)`,
+                `Solution Mastery Roadmap (${understoodIds.size}/${annotations.length} steps mastered)`
+              )}
             </span>
             <span className="step-roadmap-pct">{understoodPct}%</span>
           </div>
@@ -170,9 +185,11 @@ export const CodeXRayViewer: React.FC<CodeXRayViewerProps> = ({
                     {isDone ? <CheckCircle2 size={13} /> : idx + 1}
                   </span>
                   <span className="step-node-text">
-                    <strong>Bước {idx + 1}: {ann.badge}</strong>
+                    <strong>
+                      {pick('Bước', 'Step')} {idx + 1}: {ann.badge}
+                    </strong>
                     <small>
-                      Dòng {ann.startLine}
+                      {pick('Dòng', 'Lines')} {ann.startLine}
                       {ann.endLine !== ann.startLine ? `–${ann.endLine}` : ''}
                     </small>
                   </span>
@@ -183,7 +200,7 @@ export const CodeXRayViewer: React.FC<CodeXRayViewerProps> = ({
         </div>
       )}
 
-      {/* Full X-Ray pill bar when in full-xray mode */}
+      {/* Full X-Ray pill bar */}
       {guideMode === 'full-xray' && (
         <div className="xray-pill-bar">
           {annotations.map((ann, idx) => {
@@ -195,7 +212,9 @@ export const CodeXRayViewer: React.FC<CodeXRayViewerProps> = ({
                 onClick={() => setSelectedId(ann.id)}
                 className={`xray-pill ${COLOR_LABELS[ann.color]} ${isActive ? 'is-active' : ''}`}
               >
-                <span className="xray-pill-num">Bước {idx + 1}</span>
+                <span className="xray-pill-num">
+                  {pick('Bước', 'Step')} {idx + 1}
+                </span>
                 <span>{ann.badge}</span>
                 <span className="xray-pill-lines">
                   L{ann.startLine}
@@ -207,13 +226,14 @@ export const CodeXRayViewer: React.FC<CodeXRayViewerProps> = ({
         </div>
       )}
 
-      {/* Deep Inspection Card for Active Step — placed right above/synced with code in step-by-step mode */}
+      {/* Deep Inspection Card for Active Step */}
       {activeAnnotation && (
         <div className={`xray-inspector ${COLOR_LABELS[activeAnnotation.color]}`}>
           <div className="xray-inspector-head">
             <div className="xray-inspector-title-row">
               <span className={`xray-badge-solid ${COLOR_LABELS[activeAnnotation.color]}`}>
-                Bước {activeIndex + 1}/{annotations.length} • Dòng {activeAnnotation.startLine}
+                {pick('Bước', 'Step')} {activeIndex + 1}/{annotations.length} •{' '}
+                {pick('Dòng', 'Lines')} {activeAnnotation.startLine}
                 {activeAnnotation.endLine !== activeAnnotation.startLine
                   ? `–${activeAnnotation.endLine}`
                   : ''}
@@ -226,23 +246,28 @@ export const CodeXRayViewer: React.FC<CodeXRayViewerProps> = ({
             </span>
           </div>
 
-          {/* Core "Must Understand" highlight box */}
           <div className="must-understand-box">
             <div className="mu-label">
               <Brain size={15} />
-              Ở bước {activeIndex + 1} này bạn CẦN HIỂU bản chất gì?
+              {pick(
+                `Ở bước ${activeIndex + 1} này bạn CẦN HIỂU bản chất gì?`,
+                `What MUST you truly understand at Step ${activeIndex + 1}?`
+              )}
             </div>
             <p>
               <RichText
                 text={
                   activeAnnotation.mustUnderstand ??
-                  `${activeAnnotation.whyHere} Nắm chắc kỹ thuật **${activeAnnotation.methodApplied}** để không phải học vẹt code.`
+                  pick(
+                    `${activeAnnotation.whyHere} Nắm chắc kỹ thuật **${activeAnnotation.methodApplied}** để không phải học vẹt code.`,
+                    `${activeAnnotation.whyHere} Master **${activeAnnotation.methodApplied}** so you derive this naturally instead of memorizing syntax.`
+                  )
                 }
               />
             </p>
             {activeAnnotation.dryRunTrace && (
               <div className="mu-trace">
-                <strong>Minh họa chạy tay:</strong>{' '}
+                <strong>{pick('Minh họa chạy tay:', 'Dry-Run Trace:')}</strong>{' '}
                 <RichText text={activeAnnotation.dryRunTrace} />
               </div>
             )}
@@ -252,7 +277,7 @@ export const CodeXRayViewer: React.FC<CodeXRayViewerProps> = ({
             <div className="xray-cell">
               <div className="xray-cell-label">
                 <Wrench size={14} />
-                Chỗ này dùng gì? (Cấu trúc / Công cụ)
+                {pick('Chỗ này dùng gì? (Cấu trúc / Công cụ)', 'What is used here? (Structure / Construct)')}
               </div>
               <p>
                 <RichText text={activeAnnotation.whatIsUsed} />
@@ -262,7 +287,7 @@ export const CodeXRayViewer: React.FC<CodeXRayViewerProps> = ({
             <div className="xray-cell">
               <div className="xray-cell-label">
                 <Layers size={14} />
-                Phương pháp / Mẫu thiết kế áp dụng
+                {pick('Phương pháp / Mẫu thiết kế áp dụng', 'Method / Pattern Applied')}
               </div>
               <p>
                 <RichText text={activeAnnotation.methodApplied} />
@@ -272,7 +297,7 @@ export const CodeXRayViewer: React.FC<CodeXRayViewerProps> = ({
             <div className="xray-cell">
               <div className="xray-cell-label">
                 <Lightbulb size={14} />
-                Tại sao viết đúng ở vị trí này?
+                {pick('Tại sao viết đúng ở vị trí này?', 'Why write this exact logic here?')}
               </div>
               <p>
                 <RichText text={activeAnnotation.whyHere} />
@@ -282,7 +307,7 @@ export const CodeXRayViewer: React.FC<CodeXRayViewerProps> = ({
             <div className="xray-cell xray-cell-pitfall">
               <div className="xray-cell-label">
                 <AlertTriangle size={14} />
-                Cạm bẫy nếu hiểu sai ở bước này
+                {pick('Cạm bẫy nếu hiểu sai ở bước này', 'Big Tech Interview Pitfall')}
               </div>
               <p>
                 <RichText text={activeAnnotation.pitfall} />
@@ -290,14 +315,13 @@ export const CodeXRayViewer: React.FC<CodeXRayViewerProps> = ({
             </div>
           </div>
 
-          {/* Step navigation footer */}
           <div className="xray-step-footer">
             <button
               type="button"
               className="btn-ghost-sm"
               onClick={() => handleStep(-1)}
             >
-              <ChevronLeft size={14} /> Bước trước
+              <ChevronLeft size={14} /> {pick('Bước trước', 'Previous Step')}
             </button>
 
             <button
@@ -307,8 +331,14 @@ export const CodeXRayViewer: React.FC<CodeXRayViewerProps> = ({
             >
               <CheckCircle2 size={14} />
               {activeIndex < annotations.length - 1
-                ? `Đã hiểu bước ${activeIndex + 1} → Sang bước ${activeIndex + 2}`
-                : 'Đánh dấu đã hiểu trọn vẹn lời giải'}
+                ? pick(
+                    `Đã hiểu bước ${activeIndex + 1} → Sang bước ${activeIndex + 2}`,
+                    `Got Step ${activeIndex + 1} → Next: Step ${activeIndex + 2}`
+                  )
+                : pick(
+                    'Đánh dấu đã hiểu trọn vẹn lời giải',
+                    'Mark Full Walkthrough Mastered'
+                  )}
             </button>
           </div>
         </div>
@@ -320,17 +350,20 @@ export const CodeXRayViewer: React.FC<CodeXRayViewerProps> = ({
           <span>
             reference_solution.js{' '}
             {guideMode === 'step-by-step' && activeAnnotation
-              ? `• Đang soi Bước ${activeIndex + 1} (Dòng ${activeAnnotation.startLine}–${activeAnnotation.endLine})`
+              ? pick(
+                  `• Đang soi Bước ${activeIndex + 1} (Dòng ${activeAnnotation.startLine}–${activeAnnotation.endLine})`,
+                  `• Focusing Step ${activeIndex + 1} (Lines ${activeAnnotation.startLine}–${activeAnnotation.endLine})`
+                )
               : ''}
           </span>
           <div className="xray-stepper">
-            <button type="button" onClick={() => handleStep(-1)} aria-label="Bước trước">
+            <button type="button" onClick={() => handleStep(-1)} aria-label="Previous">
               <ChevronLeft size={14} />
             </button>
             <span>
-              Bước {activeIndex + 1}/{annotations.length}
+              {pick('Bước', 'Step')} {activeIndex + 1}/{annotations.length}
             </span>
-            <button type="button" onClick={() => handleStep(1)} aria-label="Bước tiếp theo">
+            <button type="button" onClick={() => handleStep(1)} aria-label="Next">
               <ChevronRight size={14} />
             </button>
           </div>
@@ -363,7 +396,7 @@ export const CodeXRayViewer: React.FC<CodeXRayViewerProps> = ({
                 </span>
                 {isStart && ann && (
                   <span className={`xray-inline-tag ${COLOR_LABELS[ann.color]}`}>
-                    B{annotations.findIndex((x) => x.id === ann.id) + 1}: {ann.badge}
+                    S{annotations.findIndex((x) => x.id === ann.id) + 1}: {ann.badge}
                   </span>
                 )}
               </div>
@@ -372,10 +405,15 @@ export const CodeXRayViewer: React.FC<CodeXRayViewerProps> = ({
         </div>
       </div>
 
-      {/* Thinking progression summary inside solution tab too */}
+      {/* Thinking progression summary */}
       {thinkingProgression && thinkingProgression.length > 0 && (
         <div className="section-card">
-          <h3>Bức tranh tổng thể: Từ Brute Force → Tối ưu</h3>
+          <h3>
+            {pick(
+              'Bức tranh tổng thể: Từ Brute Force → Tối ưu',
+              'Big Picture: From Brute Force → Optimal'
+            )}
+          </h3>
           <div className="progression-list">
             {thinkingProgression.map((step, idx) => (
               <div

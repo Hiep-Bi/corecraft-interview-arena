@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { CodingProblem, RunExecutionResult } from '../types';
 import { runCodeTests } from '../utils/codeRunner';
+import { useLang } from '../i18n/LanguageContext';
 
 interface HandCodeEditorProps {
   problem: CodingProblem;
@@ -28,6 +29,7 @@ export const HandCodeEditor: React.FC<HandCodeEditorProps> = ({
   strictMode,
   onSolved,
 }) => {
+  const { pick } = useLang();
   const [running, setRunning] = useState(false);
   const [runResult, setRunResult] = useState<RunExecutionResult | null>(null);
   const [pasteWarning, setPasteWarning] = useState<string | null>(null);
@@ -93,7 +95,10 @@ export const HandCodeEditor: React.FC<HandCodeEditorProps> = ({
     const pasted = e.clipboardData.getData('text');
     if (pasted.length > 80) {
       setPasteWarning(
-        `Phát hiện dán ${pasted.length} ký tự trong Chế độ Phỏng vấn Thực chiến! Hãy tự gõ tay để luyện tư duy & muscle memory không phụ thuộc AI.`
+        pick(
+          `Phát hiện dán ${pasted.length} ký tự trong Chế độ Phỏng vấn Thực chiến! Hãy tự gõ tay để luyện tư duy & muscle memory không phụ thuộc AI.`,
+          `Detected paste of ${pasted.length} chars in Strict Interview Mode! Type by hand to build real interview muscle memory without AI.`
+        )
       );
     }
   };
@@ -125,7 +130,11 @@ export const HandCodeEditor: React.FC<HandCodeEditorProps> = ({
               type="button"
               className="icon-tiny"
               onClick={() => setTimerRunning((v) => !v)}
-              title={timerRunning ? 'Tạm dừng đồng hồ' : 'Bắt đầu bấm giờ phỏng vấn'}
+              title={
+                timerRunning
+                  ? pick('Tạm dừng đồng hồ', 'Pause interview timer')
+                  : pick('Bắt đầu bấm giờ phỏng vấn', 'Start interview timer')
+              }
             >
               {timerRunning ? <Pause size={12} /> : <Play size={12} />}
             </button>
@@ -140,7 +149,7 @@ export const HandCodeEditor: React.FC<HandCodeEditorProps> = ({
               onChangeCode(problem.starterCode);
               setRunResult(null);
             }}
-            title="Khôi phục khung code ban đầu"
+            title={pick('Khôi phục khung code ban đầu', 'Reset starter code')}
           >
             <RotateCcw size={13} />
             Reset
@@ -153,7 +162,9 @@ export const HandCodeEditor: React.FC<HandCodeEditorProps> = ({
             onClick={handleRun}
           >
             <Play size={14} />
-            {running ? 'Đang chấm...' : 'Chạy Test (Ctrl+Enter)'}
+            {running
+              ? pick('Đang chấm...', 'Running...')
+              : pick('Chạy Test (Ctrl+Enter)', 'Run Tests (Ctrl+Enter)')}
           </button>
         </div>
       </div>
@@ -163,7 +174,7 @@ export const HandCodeEditor: React.FC<HandCodeEditorProps> = ({
           <ShieldAlert size={16} />
           <span>{pasteWarning}</span>
           <button type="button" onClick={() => setPasteWarning(null)}>
-            Đã hiểu
+            {pick('Đã hiểu', 'Got it')}
           </button>
         </div>
       )}
@@ -189,7 +200,7 @@ export const HandCodeEditor: React.FC<HandCodeEditorProps> = ({
           autoCapitalize="off"
           autoComplete="off"
           autoCorrect="off"
-          aria-label="Trình soạn thảo code tay"
+          aria-label={pick('Trình soạn thảo code tay', 'Hand-coding editor')}
         />
       </div>
 
@@ -222,7 +233,7 @@ export const HandCodeEditor: React.FC<HandCodeEditorProps> = ({
               ) : runResult.status === 'failed' ? (
                 <>
                   <XCircle size={14} />
-                  Sai kết quả ({passedCount}/{runResult.results.length}) • {runResult.totalDurationMs}ms
+                  {pick('Sai kết quả', 'Wrong Answer')} ({passedCount}/{runResult.results.length}) • {runResult.totalDurationMs}ms
                 </>
               ) : (
                 <>
@@ -239,7 +250,10 @@ export const HandCodeEditor: React.FC<HandCodeEditorProps> = ({
             <div className="console-box">
               {!runResult || runResult.logs.length === 0 ? (
                 <div className="empty-muted">
-                  Chưa có output từ <code>console.log(...)</code>. Bạn có thể in biến để debug trực tiếp.
+                  {pick(
+                    <>Chưa có output từ <code>console.log(...)</code>. Bạn có thể in biến để debug trực tiếp.</>,
+                    <>No <code>console.log(...)</code> output yet. Print variables anytime to debug.</>
+                  )}
                 </div>
               ) : (
                 runResult.logs.map((line, i) => (
@@ -265,7 +279,7 @@ export const HandCodeEditor: React.FC<HandCodeEditorProps> = ({
                       </span>
                       {tc.hidden && (
                         <span className="tc-hidden-chip">
-                          <EyeOff size={11} /> Edge-case ẩn
+                          <EyeOff size={11} /> {pick('Edge-case ẩn', 'Hidden Edge Case')}
                         </span>
                       )}
                     </div>

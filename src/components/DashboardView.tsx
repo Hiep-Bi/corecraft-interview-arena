@@ -27,6 +27,8 @@ import {
   SYSTEM_DESIGN_PROBLEMS,
 } from '../data';
 import type { AnyProblem, Difficulty, RoleId, TrackId } from '../types';
+import { useLang } from '../i18n/LanguageContext';
+import { localizeProblemCard } from '../i18n/localize';
 
 interface DashboardViewProps {
   solvedIds: Set<string>;
@@ -35,25 +37,26 @@ interface DashboardViewProps {
   onOpenLab: () => void;
 }
 
-const TRACK_LABELS: Record<TrackId, string> = {
-  dsa: 'DSA Code Tay',
-  lld: 'Kiến trúc LLD',
-  'system-design': 'System Design',
-  'ai-core': 'AI/ML Core',
-  'ai-lld': 'LLM & Agent LLD',
-  'ai-system-design': 'AI System Design',
-};
-
 export const DashboardView: React.FC<DashboardViewProps> = ({
   solvedIds,
   onSelectProblem,
   onOpenAtlas,
   onOpenLab,
 }) => {
+  const { lang, pick } = useLang();
   const [roleFilter, setRoleFilter] = useState<'all' | RoleId>('all');
   const [trackFilter, setTrackFilter] = useState<'all' | TrackId>('all');
   const [diffFilter, setDiffFilter] = useState<'all' | Difficulty>('all');
   const [query, setQuery] = useState('');
+
+  const TRACK_LABELS: Record<TrackId, string> = {
+    dsa: pick('DSA Code Tay', 'DSA Hand-Code'),
+    lld: pick('Kiến trúc LLD', 'Code Arch LLD'),
+    'system-design': 'System Design',
+    'ai-core': 'AI/ML Core',
+    'ai-lld': 'LLM & Agent LLD',
+    'ai-system-design': 'AI System Design',
+  };
 
   const handleChangeRole = (nextRole: 'all' | RoleId) => {
     setRoleFilter(nextRole);
@@ -61,10 +64,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   };
 
   const rolePool = useMemo(() => {
-    if (roleFilter === 'swe') return SWE_PROBLEMS;
-    if (roleFilter === 'ai') return AI_PROBLEMS;
-    return ALL_PROBLEMS;
-  }, [roleFilter]);
+    const raw =
+      roleFilter === 'swe'
+        ? SWE_PROBLEMS
+        : roleFilter === 'ai'
+        ? AI_PROBLEMS
+        : ALL_PROBLEMS;
+    return raw.map((p) => localizeProblemCard(p, lang));
+  }, [roleFilter, lang]);
 
   const filteredProblems = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -96,15 +103,35 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <section className="hero-panel">
         <div className="hero-left">
           <div className="eyebrow">
-            <ShieldCheck size={14} /> BIG TECH ENGINEERING ARENA • 100 BÀI THỰC CHIẾN
+            <ShieldCheck size={14} />{' '}
+            {pick(
+              'BIG TECH ENGINEERING ARENA • 100 BÀI THỰC CHIẾN',
+              'BIG TECH ENGINEERING ARENA • 100 HANDS-ON CHALLENGES'
+            )}
           </div>
           <h1>
-            Thoát khỏi bẫy <span className="grad-text">Vibe-Code</span> — Làm chủ Software Engineer &amp; AI Engineer
+            {pick(
+              <>
+                Thoát khỏi bẫy <span className="grad-text">Vibe-Code</span> — Làm chủ Software Engineer &amp; AI Engineer
+              </>,
+              <>
+                Beyond <span className="grad-text">Vibe-Coding</span> — Master Software &amp; AI Engineering Interviews
+              </>
+            )}
           </h1>
           <p className="hero-desc">
-            <strong>{SWE_PROBLEMS.length} câu Software Engineer</strong> (DSA, LLD, System Design) +{' '}
-            <strong>{AI_PROBLEMS.length} câu AI Engineer</strong> (Code tay Attention, BPE, LoRA, BM25, PagedAttention, ReAct Agent &amp; AI System Design) — mỗi bài đều có{' '}
-            <strong>Hướng dẫn giải từng bước</strong> chỉ rõ <em>bước nào cần hiểu bản chất gì</em>.
+            {pick(
+              <>
+                <strong>{SWE_PROBLEMS.length} câu Software Engineer</strong> (DSA, LLD, System Design) +{' '}
+                <strong>{AI_PROBLEMS.length} câu AI Engineer</strong> (Code tay Attention, BPE, LoRA, BM25, PagedAttention, ReAct Agent &amp; AI System Design) — mỗi bài đều có{' '}
+                <strong>Hướng dẫn giải từng bước</strong> chỉ rõ <em>bước nào cần hiểu bản chất gì</em>.
+              </>,
+              <>
+                <strong>{SWE_PROBLEMS.length} Software Engineer</strong> (DSA, LLD, System Design) +{' '}
+                <strong>{AI_PROBLEMS.length} AI Engineer</strong> challenges (hand-code Attention, BPE, LoRA, BM25, PagedAttention, ReAct Agents &amp; AI Systems) — every challenge includes a{' '}
+                <strong>Step-by-Step Guided Walkthrough</strong> explaining <em>what to understand at every line</em>.
+              </>
+            )}
           </p>
 
           {/* Role Switcher Pills */}
@@ -115,7 +142,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               onClick={() => handleChangeRole('all')}
             >
               <Sparkles size={14} />
-              Tất cả ({ALL_PROBLEMS.length})
+              {pick(`Tất cả (${ALL_PROBLEMS.length})`, `All (${ALL_PROBLEMS.length})`)}
             </button>
             <button
               type="button"
@@ -147,8 +174,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             >
               {roleFilter === 'ai' ? <Brain size={16} /> : <Code2 size={16} />}
               {roleFilter === 'ai'
-                ? 'Bắt đầu AI Engineer #51 ngay'
-                : 'Bắt đầu bài #1 ngay'}
+                ? pick('Bắt đầu AI Engineer #51 ngay', 'Start AI Engineer #51')
+                : pick('Bắt đầu bài #1 ngay', 'Start Challenge #1')}
             </button>
             <button
               type="button"
@@ -156,7 +183,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               onClick={onOpenLab}
             >
               <Zap size={16} />
-              Mở Lab Kéo Thả &amp; Mô phỏng 100K QPS
+              {pick(
+                'Mở Lab Kéo Thả & Mô phỏng 100K QPS',
+                'Open Drag & Drop 100K QPS Lab'
+              )}
             </button>
             <button
               type="button"
@@ -164,7 +194,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               onClick={onOpenAtlas}
             >
               <Compass size={16} />
-              Bản đồ Dạng bài
+              {pick('Bản đồ Dạng bài', 'Pattern Atlas')}
             </button>
           </div>
         </div>
@@ -172,7 +202,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="hero-stats-card">
           <div className="hero-stats-head">
             <span>
-              Tiến độ {roleFilter === 'ai' ? 'AI Engineer' : roleFilter === 'swe' ? 'Software Engineer' : 'Toàn bộ 100 bài'}
+              {pick('Tiến độ', 'Readiness')}{' '}
+              {roleFilter === 'ai'
+                ? 'AI Engineer'
+                : roleFilter === 'swe'
+                ? 'Software Engineer'
+                : pick('Toàn bộ 100 bài', 'All 100 Challenges')}
             </span>
             <strong className="text-cyan">{readinessPct}%</strong>
           </div>
@@ -186,7 +221,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <div className="tp-row">
                   <div className="tp-name">
                     <Code2 size={14} className="text-cyan" />
-                    <span>SWE • DSA &amp; Code Tay</span>
+                    <span>{pick('SWE • DSA & Code Tay', 'SWE • DSA Hand-Coding')}</span>
                   </div>
                   <strong>
                     {countSolved(DSA_PROBLEMS)}/{DSA_PROBLEMS.length}
@@ -195,7 +230,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <div className="tp-row">
                   <div className="tp-name">
                     <Blocks size={14} className="text-amber" />
-                    <span>SWE • Kiến trúc Code (LLD)</span>
+                    <span>{pick('SWE • Kiến trúc Code (LLD)', 'SWE • Code Architecture (LLD)')}</span>
                   </div>
                   <strong>
                     {countSolved(LLD_PROBLEMS)}/{LLD_PROBLEMS.length}
@@ -218,7 +253,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <div className="tp-row">
                   <div className="tp-name">
                     <Brain size={14} className="text-emerald" />
-                    <span>AI • ML/DL Core Code Tay</span>
+                    <span>{pick('AI • ML/DL Core Code Tay', 'AI • ML/DL Core From Scratch')}</span>
                   </div>
                   <strong>
                     {countSolved(AI_CORE_PROBLEMS)}/{AI_CORE_PROBLEMS.length}
@@ -248,10 +283,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           <div className="hero-pillars">
             <span>
-              <Microscope size={13} /> Giải từng bước &amp; X-Ray
+              <Microscope size={13} /> {pick('Giải từng bước & X-Ray', 'Step-by-Step X-Ray')}
             </span>
             <span>
-              <Sparkles size={13} /> Chạy Test trực tiếp
+              <Sparkles size={13} /> {pick('Chạy Test trực tiếp', 'In-Browser Test Runner')}
             </span>
           </div>
         </div>
@@ -265,7 +300,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             className={trackFilter === 'all' ? 'is-active' : ''}
             onClick={() => setTrackFilter('all')}
           >
-            Tất cả ({rolePool.length})
+            {pick(`Tất cả (${rolePool.length})`, `All (${rolePool.length})`)}
           </button>
 
           {(roleFilter === 'all' || roleFilter === 'swe') && (
@@ -326,7 +361,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <Search size={14} />
             <input
               type="text"
-              placeholder="Tìm bài, dạng (Attention, RAG, LoRA, LRU, DP...)"
+              placeholder={pick(
+                'Tìm bài, dạng (Attention, RAG, LoRA, LRU, DP...)',
+                'Search problem or pattern (Attention, RAG, LoRA, LRU, DP...)'
+              )}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -336,9 +374,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             className="diff-select"
             value={diffFilter}
             onChange={(e) => setDiffFilter(e.target.value as 'all' | Difficulty)}
-            aria-label="Lọc theo độ khó"
+            aria-label={pick('Lọc theo độ khó', 'Filter by difficulty')}
           >
-            <option value="all">Mọi độ khó</option>
+            <option value="all">{pick('Mọi độ khó', 'All Difficulties')}</option>
             <option value="Easy">Easy</option>
             <option value="Medium">Medium</option>
             <option value="Hard">Hard</option>
@@ -378,10 +416,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <h3 className="pc-title">{prob.title}</h3>
               <p className="pc-sub">{prob.subtitle}</p>
 
-              {/* Highlighted Pattern Box: Dạng gì & Dùng gì */}
+              {/* Highlighted Pattern Box */}
               <div className="pc-pattern-box">
                 <div className="pc-pattern-row">
-                  <span className="pc-pattern-label">Dạng bài:</span>
+                  <span className="pc-pattern-label">
+                    {pick('Dạng bài:', 'Pattern:')}
+                  </span>
                   <strong>{prob.primaryPattern}</strong>
                 </div>
                 <div className="tech-tag-wrap">
@@ -396,7 +436,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div className="pc-footer">
                 <span className="pc-companies">{prob.companies.slice(0, 3).join(' • ')}</span>
                 <span className="pc-cta">
-                  {isSD ? 'Mở Sơ đồ & 5 Bước' : 'Code & Giải từng bước'} →
+                  {isSD
+                    ? pick('Mở Sơ đồ & 5 Bước →', 'Open Blueprint & 5 Steps →')
+                    : pick('Code & Giải từng bước →', 'Code & Step-by-Step X-Ray →')}
                 </span>
               </div>
             </article>
@@ -405,8 +447,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         {filteredProblems.length === 0 && (
           <div className="empty-state-card">
-            Không tìm thấy bài tập nào khớp bộ lọc "{query}". Hãy thử từ khóa như{' '}
-            <code>Attention</code>, <code>RAG</code>, <code>LoRA</code>, <code>BPE</code>, <code>LRU</code> hoặc <code>Redis</code>.
+            {pick(
+              <>
+                Không tìm thấy bài tập nào khớp bộ lọc "{query}". Hãy thử từ khóa như{' '}
+                <code>Attention</code>, <code>RAG</code>, <code>LoRA</code>, <code>BPE</code>, <code>LRU</code> hoặc <code>Redis</code>.
+              </>,
+              <>
+                No challenges match "{query}". Try keywords like{' '}
+                <code>Attention</code>, <code>RAG</code>, <code>LoRA</code>, <code>BPE</code>, <code>LRU</code>, or <code>Redis</code>.
+              </>
+            )}
           </div>
         )}
       </section>

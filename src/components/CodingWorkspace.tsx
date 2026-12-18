@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
@@ -20,6 +20,8 @@ import type { CodingProblem } from '../types';
 import { CodeXRayViewer } from './CodeXRayViewer';
 import { HandCodeEditor } from './HandCodeEditor';
 import { RichText } from './RichText';
+import { useLang } from '../i18n/LanguageContext';
+import { localizeCodingProblem } from '../i18n/localize';
 
 interface CodingWorkspaceProps {
   problem: CodingProblem;
@@ -31,11 +33,17 @@ interface CodingWorkspaceProps {
 type LeftTab = 'problem' | 'xray' | 'architecture';
 
 export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
-  problem,
+  problem: rawProblem,
   isSolved,
   onSolved,
   onBack,
 }) => {
+  const { lang, pick } = useLang();
+  const problem = useMemo(
+    () => localizeCodingProblem(rawProblem, lang),
+    [rawProblem, lang]
+  );
+
   const [activeTab, setActiveTab] = useState<LeftTab>('problem');
   const [strictMode, setStrictMode] = useState(false);
   const [hintsUnlocked, setHintsUnlocked] = useState(true);
@@ -61,9 +69,14 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
     setCodeByProblem((prev) => ({ ...prev, [problem.id]: next }));
   };
 
-  const handleCopySolution = (solution: string) => {
-    handleUpdateCode(solution);
-  };
+  const trackLabel =
+    problem.track === 'dsa'
+      ? pick('DSA Code Tay', 'DSA Hand-Code')
+      : problem.track === 'lld'
+      ? pick('Kiến trúc LLD', 'Code Arch LLD')
+      : problem.track === 'ai-core'
+      ? pick('AI/ML Core Code Tay', 'AI/ML Core')
+      : 'LLM & Agent LLD';
 
   return (
     <div className="workspace-shell">
@@ -72,7 +85,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
         <div className="workspace-topbar-left">
           <button type="button" className="btn-back" onClick={onBack}>
             <ArrowLeft size={15} />
-            Kho bài tập
+            {pick('Kho bài tập', 'Problem Bank')}
           </button>
           <div className="workspace-title-group">
             <span className="problem-num">#{problem.number}</span>
@@ -81,17 +94,11 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
               {problem.difficulty}
             </span>
             <span className={`track-badge track-${problem.track}`}>
-              {problem.track === 'dsa'
-                ? 'DSA Code Tay'
-                : problem.track === 'lld'
-                ? 'Kiến trúc LLD'
-                : problem.track === 'ai-core'
-                ? 'AI/ML Core Code Tay'
-                : 'LLM & Agent LLD'}
+              {trackLabel}
             </span>
             {isSolved && (
               <span className="solved-pill">
-                <CheckCircle2 size={13} /> Đã vượt qua
+                <CheckCircle2 size={13} /> {pick('Đã vượt qua', 'Solved')}
               </span>
             )}
           </div>
@@ -102,17 +109,22 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
             type="button"
             className={`mode-toggle-btn ${strictMode ? 'is-strict' : ''}`}
             onClick={handleToggleStrict}
-            title="Chế độ Phỏng vấn Thực chiến sẽ ẩn gợi ý dạng bài & cảnh báo dán code AI"
+            title={pick(
+              'Chế độ Phỏng vấn Thực chiến sẽ ẩn gợi ý dạng bài & cảnh báo dán code AI',
+              'Strict Interview Mode hides pattern hints & warns against pasting AI code'
+            )}
           >
             <Shield size={14} />
-            {strictMode ? 'Đang bật: Phỏng vấn Thực chiến (No-AI)' : 'Chế độ Học & Soi X-Ray'}
+            {strictMode
+              ? pick('Đang bật: Phỏng vấn Thực chiến (No-AI)', 'Active: Strict Interview Mode (No-AI)')
+              : pick('Chế độ Học & Soi X-Ray', 'Study & X-Ray Mode')}
           </button>
         </div>
       </div>
 
       {/* Main Split Workspace */}
       <div className="coding-split">
-        {/* LEFT PANE: Problem / X-Ray / Architecture */}
+        {/* LEFT PANE */}
         <div className="left-pane">
           <div className="pane-tabs">
             <button
@@ -121,7 +133,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
               onClick={() => setActiveTab('problem')}
             >
               <BookOpen size={14} />
-              Đề bài &amp; Nhận diện dạng
+              {pick('Đề bài & Nhận diện dạng', 'Prompt & Pattern Radar')}
             </button>
 
             <button
@@ -130,7 +142,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
               onClick={() => setActiveTab('xray')}
             >
               <Microscope size={14} />
-              Hướng dẫn giải từng bước &amp; X-Ray
+              {pick('Hướng dẫn giải từng bước & X-Ray', 'Step-by-Step Guide & X-Ray')}
               <span className="tab-count">{problem.xrayAnnotations.length}</span>
             </button>
 
@@ -140,7 +152,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
               onClick={() => setActiveTab('architecture')}
             >
               <Server size={14} />
-              Hệ thống Thực tế &amp; Follow-up
+              {pick('Hệ thống Thực tế & Follow-up', 'Real-World & Follow-ups')}
             </button>
           </div>
 
@@ -166,7 +178,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
 
                 {/* Problem Statement */}
                 <div className="section-card">
-                  <h3>Mô tả bài toán</h3>
+                  <h3>{pick('Mô tả bài toán', 'Problem Description')}</h3>
                   {problem.description.split('\n\n').map((para, idx) => (
                     <p key={idx} className="prose-para">
                       <RichText text={para} />
@@ -176,7 +188,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
 
                 {/* Examples */}
                 <div className="section-card">
-                  <h3>Ví dụ minh họa</h3>
+                  <h3>{pick('Ví dụ minh họa', 'Examples')}</h3>
                   <div className="examples-stack">
                     {problem.examples.map((ex, i) => (
                       <div key={i} className="example-box">
@@ -194,10 +206,10 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
 
                 {/* Constraints */}
                 <div className="section-card">
-                  <h3>Ràng buộc &amp; Yêu cầu phỏng vấn</h3>
+                  <h3>{pick('Ràng buộc & Yêu cầu phỏng vấn', 'Constraints & Interview Requirements')}</h3>
                   <ul className="bullet-list">
                     {problem.constraints.map((c, i) => (
-                      <li key={i}>{c}</li>
+                      <li key={i}><RichText text={c} /></li>
                     ))}
                   </ul>
                 </div>
@@ -207,7 +219,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                   <div className="card-head-between">
                     <div className="title-with-icon">
                       <Radar size={16} className="text-cyan" />
-                      <h3>Radar Nhận diện Dạng bài &amp; Phương pháp</h3>
+                      <h3>{pick('Radar Nhận diện Dạng bài & Phương pháp', 'Pattern & Method Recognition Radar')}</h3>
                     </div>
                     <button
                       type="button"
@@ -216,11 +228,11 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                     >
                       {hintsUnlocked ? (
                         <>
-                          <EyeOff size={13} /> Ẩn để tự suy luận
+                          <EyeOff size={13} /> {pick('Ẩn để tự suy luận', 'Hide Hints')}
                         </>
                       ) : (
                         <>
-                          <Eye size={13} /> Mở Radar gợi ý
+                          <Eye size={13} /> {pick('Mở Radar gợi ý', 'Reveal Pattern Radar')}
                         </>
                       )}
                     </button>
@@ -230,14 +242,23 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                     <div className="locked-hint-box">
                       <Lock size={16} />
                       <span>
-                        Đang ẩn Dạng bài &amp; Tín hiệu nhận diện (Strict Interview Mode). Hãy tự đọc ràng buộc, đoán cấu trúc dữ liệu trước khi bấm <strong>Mở Radar gợi ý</strong>.
+                        {pick(
+                          <>
+                            Đang ẩn Dạng bài &amp; Tín hiệu nhận diện (Strict Interview Mode). Hãy tự đọc ràng buộc, đoán cấu trúc dữ liệu trước khi bấm <strong>Mở Radar gợi ý</strong>.
+                          </>,
+                          <>
+                            Pattern &amp; signals are hidden in Strict Interview Mode. Analyze constraints and pick the data structure yourself before clicking <strong>Reveal Pattern Radar</strong>.
+                          </>
+                        )}
                       </span>
                     </div>
                   ) : (
                     <>
                       <div className="pattern-summary-banner">
                         <div>
-                          <div className="ps-label">DẠNG BÀI CHÍNH (PATTERN)</div>
+                          <div className="ps-label">
+                            {pick('DẠNG BÀI CHÍNH (PATTERN)', 'PRIMARY PATTERN')}
+                          </div>
                           <div className="ps-value">{problem.primaryPattern}</div>
                         </div>
                         <div className="tech-tag-wrap">
@@ -253,12 +274,18 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                         {problem.signals.map((sig, i) => (
                           <div key={i} className="signal-item">
                             <div className="signal-trigger">
-                              <span className="signal-k">Dấu hiệu đề bài:</span> <RichText text={sig.trigger} />
+                              <span className="signal-k">
+                                {pick('Dấu hiệu đề bài:', 'Prompt Signal:')}
+                              </span>{' '}
+                              <RichText text={sig.trigger} />
                             </div>
                             <div className="signal-meaning"><RichText text={sig.meaning} /></div>
                             <div className="signal-arrow">
                               <Compass size={13} />
-                              <span>Áp dụng ngay: <strong><RichText text={sig.leadsTo} /></strong></span>
+                              <span>
+                                {pick('Áp dụng ngay:', 'Apply:')}{' '}
+                                <strong><RichText text={sig.leadsTo} /></strong>
+                              </span>
                             </div>
                           </div>
                         ))}
@@ -266,7 +293,12 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
 
                       {/* Thinking Progression */}
                       <div className="progression-wrap">
-                        <h4>Lộ trình tư duy trước mặt Interviewer (Naive → Optimal)</h4>
+                        <h4>
+                          {pick(
+                            'Lộ trình tư duy trước mặt Interviewer (Naive → Optimal)',
+                            'Interview Thinking Progression (Naive → Optimal)'
+                          )}
+                        </h4>
                         <div className="progression-list">
                           {problem.thinkingProgression.map((step, idx) => (
                             <div
@@ -280,8 +312,8 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                                   <span>Space: {step.spaceComplexity}</span>
                                 </div>
                               </div>
-                              <p className="prog-approach">{step.approach}</p>
-                              <p className="prog-note">{step.bottleneckOrWin}</p>
+                              <p className="prog-approach"><RichText text={step.approach} /></p>
+                              <p className="prog-note"><RichText text={step.bottleneckOrWin} /></p>
                             </div>
                           ))}
                         </div>
@@ -293,7 +325,10 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                         onClick={() => setActiveTab('xray')}
                       >
                         <Microscope size={15} />
-                        Mở Giải phẫu Code X-Ray (Xem từng dòng dùng gì)
+                        {pick(
+                          'Mở Hướng dẫn giải từng bước & X-Ray',
+                          'Open Step-by-Step Solution Guide & X-Ray'
+                        )}
                       </button>
                     </>
                   )}
@@ -306,9 +341,16 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                 {strictMode && !hintsUnlocked ? (
                   <div className="strict-lock-screen">
                     <Lock size={34} className="text-amber" />
-                    <h3>Giải phẫu Code đang tạm khóa</h3>
+                    <h3>{pick('Hướng dẫn giải đang tạm khóa', 'Guided Solution Locked')}</h3>
                     <p>
-                      Bạn đang ở <strong>Chế độ Phỏng vấn Thực chiến</strong>. Hãy thử tự code tay ở khung bên phải trước, hoặc bấm mở khóa để học sâu từng dòng code chuẩn.
+                      {pick(
+                        <>
+                          Bạn đang ở <strong>Chế độ Phỏng vấn Thực chiến</strong>. Hãy thử tự code tay ở khung bên phải trước, hoặc bấm mở khóa để học sâu từng bước.
+                        </>,
+                        <>
+                          You are in <strong>Strict Interview Mode</strong>. Try hand-coding in the editor first, or unlock to inspect the step-by-step X-Ray breakdown.
+                        </>
+                      )}
                     </p>
                     <button
                       type="button"
@@ -316,7 +358,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                       onClick={() => setHintsUnlocked(true)}
                     >
                       <Unlock size={14} />
-                      Mở khóa Giải phẫu Code X-Ray
+                      {pick('Mở khóa Hướng dẫn & X-Ray', 'Unlock Guided Solution & X-Ray')}
                     </button>
                   </div>
                 ) : (
@@ -325,7 +367,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                     annotations={problem.xrayAnnotations}
                     primaryPattern={problem.primaryPattern}
                     thinkingProgression={problem.thinkingProgression}
-                    onCopyToEditor={handleCopySolution}
+                    onCopyToEditor={handleUpdateCode}
                   />
                 )}
               </>
@@ -336,13 +378,18 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                 <div className="section-card">
                   <div className="title-with-icon">
                     <Sparkles size={16} className="text-emerald" />
-                    <h3>Bối cảnh thực tế trong Kỹ thuật Phần mềm</h3>
+                    <h3>{pick('Bối cảnh thực tế trong Kỹ thuật Phần mềm', 'Real-World Engineering Context')}</h3>
                   </div>
                   <p className="prose-para"><RichText text={problem.realContext} /></p>
                 </div>
 
                 <div className="section-card">
-                  <h3>Hệ thống Big Tech đang dùng thuật toán / kiến trúc này ở đâu?</h3>
+                  <h3>
+                    {pick(
+                      'Hệ thống Big Tech đang dùng thuật toán / kiến trúc này ở đâu?',
+                      'Where Big Tech Uses This in Production'
+                    )}
+                  </h3>
                   <div className="rw-grid">
                     {problem.realWorldMappings.map((rw, idx) => (
                       <div key={idx} className="rw-card">
@@ -355,13 +402,14 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                 </div>
 
                 <div className="section-card">
-                  <h3>Câu hỏi Follow-up vòng Senior / Staff</h3>
+                  <h3>{pick('Câu hỏi Follow-up vòng Senior / Staff', 'Senior / Staff Follow-Up Questions')}</h3>
                   <div className="followup-list">
                     {problem.followUps.map((f, idx) => (
                       <div key={idx} className="followup-item">
                         <div className="fu-q">Q{idx + 1}: <RichText text={f.question} /></div>
                         <div className="fu-a">
-                          <strong>Hướng trả lời ăn điểm:</strong> <RichText text={f.direction} />
+                          <strong>{pick('Hướng trả lời ăn điểm:', 'Strong Answer Direction:')}</strong>{' '}
+                          <RichText text={f.direction} />
                         </div>
                       </div>
                     ))}

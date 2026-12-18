@@ -23,6 +23,8 @@ import {
 } from 'lucide-react';
 import type { ArchitectureNode, SystemDesignProblem, SystemDesignWalkthroughStep } from '../types';
 import { RichText } from './RichText';
+import { useLang } from '../i18n/LanguageContext';
+import { localizeSystemDesignProblem } from '../i18n/localize';
 
 interface SystemDesignWorkspaceProps {
   problem: SystemDesignProblem;
@@ -33,12 +35,17 @@ interface SystemDesignWorkspaceProps {
 }
 
 export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
-  problem,
+  problem: rawProblem,
   isSolved,
   onSolved,
   onBack,
   onOpenLab,
 }) => {
+  const { lang, pick } = useLang();
+  const problem = React.useMemo(
+    () => localizeSystemDesignProblem(rawProblem, lang),
+    [rawProblem, lang]
+  );
   const [selectedNodeId, setSelectedNodeId] = useState<string>(problem.nodes[0]?.id ?? '');
   const [activeSubTab, setActiveSubTab] = useState<'walkthrough' | 'blueprint' | 'capacity' | 'scenarios'>('blueprint');
   const [activeStepIdx, setActiveStepIdx] = useState(0);
@@ -94,6 +101,43 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
   const walkthroughSteps: SystemDesignWalkthroughStep[] =
     problem.walkthroughSteps && problem.walkthroughSteps.length > 0
       ? problem.walkthroughSteps
+      : lang === 'en'
+      ? [
+          {
+            stepTitle: 'Step 1 — Scope Requirements & Scale Signals (5 min)',
+            goal: 'Never start drawing boxes immediately! Lock down Functional & Non-Functional Requirements with your interviewer first.',
+            mustUnderstand: `Understand this problem’s core pattern is **${problem.primaryPattern}** at **${problem.scaleTarget}**. Clarify early whether the system is Read-heavy vs Write-heavy and Consistency (CP) vs Availability (AP).`,
+            whatToSay: `Call out the #1 non-functional constraint upfront: ${problem.nonFunctionalReqs[0] ?? 'Low latency and high availability'}.`,
+          },
+          {
+            stepTitle: 'Step 2 — Back-of-the-Envelope Estimation (5 min)',
+            goal: 'Use QPS, bandwidth, and 5-year storage math to PROVE why caching, queues, and sharding are necessary.',
+            mustUnderstand: `Convert DAU (${problem.capacity.dauMillions}M) → Average QPS → Peak QPS (×3) and ${problem.capacity.retentionYears}-year Storage. Numbers exceeding 10K QPS/node justify your Cache & Sharding layers.`,
+            whatToSay: problem.capacity.notes,
+          },
+          {
+            stepTitle: 'Step 3 — High-Level Data Flow & Layer Separation (15 min)',
+            goal: 'Walk end-to-end: Client → Edge/LB → Services → Cache/Queue → Storage along the critical request path.',
+            mustUnderstand: `Know the role and internal data structure of every component: ${problem.nodes.map((n) => `**${n.label}**`).join(' → ')}.`,
+            whatToSay: 'Separate the synchronous low-latency hot path from heavy async work offloaded to Message Queues.',
+            relatedNodeIds: problem.nodes.slice(0, 3).map((n) => n.id),
+          },
+          {
+            stepTitle: 'Step 4 — Deep-Dive Bottlenecks & Data Structures (15 min)',
+            goal: 'Proactively tackle the 2–3 hardest Senior/Staff engineering bottlenecks.',
+            mustUnderstand: problem.deepDiveChecklist
+              .map((c) => `**${c.topic}** (${c.pattern}): ${c.whatToMention}`)
+              .join(' • '),
+            whatToSay: 'Call out hot keys, race conditions, or unbounded partitions BEFORE the interviewer prompts you!',
+            relatedNodeIds: problem.nodes.slice(3).map((n) => n.id),
+          },
+          {
+            stepTitle: 'Step 5 — Failure Modes, Trade-offs & Observability (5 min)',
+            goal: 'Demonstrate production maturity: how does the system survive a Cache, DB, or AZ outage?',
+            mustUnderstand: 'Every design choice is a **Trade-off** (Consistency vs Latency, RAM vs Disk IOPS, Complexity vs Availability). Cover Circuit Breakers, Fail-Open/Fail-Closed, Multi-AZ Replication, and p99 alerting.',
+            whatToSay: 'Wrap up by naming the biggest remaining bottleneck in your design and how it evolves at 10× traffic.',
+          },
+        ]
       : [
           {
             stepTitle: 'Bước 1 — Chốt Phạm vi & Đọc Tín hiệu Scale (5 phút đầu)',
@@ -145,7 +189,7 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
         <div className="workspace-topbar-left">
           <button type="button" className="btn-back" onClick={onBack}>
             <ArrowLeft size={15} />
-            Kho bài tập
+            {pick('Kho bài tập', 'Problem Bank')}
           </button>
           <div className="workspace-title-group">
             <span className="problem-num">#{problem.number}</span>
@@ -158,7 +202,7 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
             </span>
             {isSolved && (
               <span className="solved-pill">
-                <CheckCircle2 size={13} /> Đã làm chủ
+                <CheckCircle2 size={13} /> {pick('Đã làm chủ', 'Mastered')}
               </span>
             )}
           </div>
@@ -172,7 +216,7 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
               onClick={onOpenLab}
             >
               <Zap size={14} />
-              Thử kéo thả &amp; mô phỏng Traffic
+              {pick('Thử kéo thả & mô phỏng Traffic', 'Try Drag & Drop Traffic Lab')}
             </button>
           )}
           <button
@@ -181,7 +225,9 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
             onClick={() => onSolved(problem.id)}
           >
             <CheckCircle2 size={14} />
-            {isSolved ? 'Đã đánh dấu hoàn thành' : 'Hoàn thành bài System Design'}
+            {isSolved
+              ? pick('Đã đánh dấu hoàn thành', 'Marked Complete')
+              : pick('Hoàn thành bài System Design', 'Complete System Design')}
           </button>
         </div>
       </div>
@@ -196,7 +242,7 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
           </div>
 
           <div className="section-card">
-            <h3>Bài toán Kiến trúc Hệ thống</h3>
+            <h3>{pick('Bài toán Kiến trúc Hệ thống', 'System Architecture Problem')}</h3>
             <p className="prose-para"><RichText text={problem.description} /></p>
             <div className="meta-strip" style={{ marginTop: 12 }}>
               <div className="meta-chip">
@@ -207,7 +253,7 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
           </div>
 
           <div className="section-card">
-            <h3>Yêu cầu Chức năng &amp; Phi chức năng</h3>
+            <h3>{pick('Yêu cầu Chức năng & Phi chức năng', 'Functional & Non-Functional Requirements')}</h3>
             <div className="req-group">
               <div className="req-label">Functional Requirements</div>
               <ul className="bullet-list">
@@ -229,7 +275,12 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
           <div className="section-card">
             <div className="title-with-icon">
               <Radar size={16} className="text-cyan" />
-              <h3>Tín hiệu chọn Kiến trúc (Tại sao thiết kế như vậy?)</h3>
+              <h3>
+                {pick(
+                  'Tín hiệu chọn Kiến trúc (Tại sao thiết kế như vậy?)',
+                  'Architecture Signals (Why This Design?)'
+                )}
+              </h3>
             </div>
             <div className="signals-list" style={{ marginTop: 12 }}>
               {problem.signals.map((sig, i) => (
@@ -238,7 +289,9 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
                   <div className="signal-meaning">{sig.meaning}</div>
                   <div className="signal-arrow">
                     <Server size={13} />
-                    <span>Giải pháp: <strong>{sig.leadsTo}</strong></span>
+                    <span>
+                      {pick('Giải pháp:', 'Solution:')} <strong>{sig.leadsTo}</strong>
+                    </span>
                   </div>
                 </div>
               ))}
@@ -246,7 +299,7 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
           </div>
 
           <div className="section-card">
-            <h3>Checklist ăn điểm Senior Deep-Dive</h3>
+            <h3>{pick('Checklist ăn điểm Senior Deep-Dive', 'Senior Deep-Dive Checklist')}</h3>
             <div className="checklist-stack">
               {problem.deepDiveChecklist.map((item, idx) => (
                 <div key={idx} className="check-item">
@@ -270,7 +323,7 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
               onClick={() => setActiveSubTab('blueprint')}
             >
               <Microscope size={14} />
-              Sơ đồ Kiến trúc X-Ray ({problem.nodes.length})
+              {pick(`Sơ đồ Kiến trúc X-Ray (${problem.nodes.length})`, `Architecture X-Ray (${problem.nodes.length})`)}
             </button>
             <button
               type="button"
@@ -278,7 +331,7 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
               onClick={() => setActiveSubTab('walkthrough')}
             >
               <Footprints size={14} />
-              Hướng dẫn giải {walkthroughSteps.length} bước
+              {pick(`Hướng dẫn giải ${walkthroughSteps.length} bước`, `${walkthroughSteps.length}-Step Guide`)}
             </button>
             <button
               type="button"
@@ -286,7 +339,7 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
               onClick={() => setActiveSubTab('capacity')}
             >
               <Calculator size={14} />
-              Ước lượng Tải
+              {pick('Ước lượng Tải', 'Capacity Estimator')}
             </button>
             <button
               type="button"
@@ -311,8 +364,10 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
                     >
                       <span className="step-circle">{idx + 1}</span>
                       <span className="step-node-text">
-                        <strong>Bước {idx + 1}</strong>
-                        <small>{st.stepTitle.replace(/^Bước \d+\s*—\s*/, '').slice(0, 26)}...</small>
+                        <strong>{pick(`Bước ${idx + 1}`, `Step ${idx + 1}`)}</strong>
+                        <small>
+                          {st.stepTitle.replace(/^(?:Bước|Step) \d+\s*—\s*/, '').slice(0, 26)}...
+                        </small>
                       </span>
                     </button>
                   ))}
@@ -323,7 +378,10 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
                     <div className="xray-inspector-head">
                       <div className="xray-inspector-title-row">
                         <span className="xray-badge-solid xray-cyan">
-                          Bước {activeStepIdx + 1}/{walkthroughSteps.length}
+                          {pick(
+                            `Bước ${activeStepIdx + 1}/${walkthroughSteps.length}`,
+                            `Step ${activeStepIdx + 1}/${walkthroughSteps.length}`
+                          )}
                         </span>
                         <h4>{walkthroughSteps[activeStepIdx].stepTitle}</h4>
                       </div>
@@ -332,7 +390,10 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
                     <div className="must-understand-box">
                       <div className="mu-label">
                         <Brain size={15} />
-                        Ở bước này bạn CẦN HIỂU bản chất gì?
+                        {pick(
+                          'Ở bước này bạn CẦN HIỂU bản chất gì?',
+                          'What core principle MUST you understand at this step?'
+                        )}
                       </div>
                       <p>
                         <RichText text={walkthroughSteps[activeStepIdx].mustUnderstand} />
@@ -342,7 +403,7 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
                     <div className="xray-grid">
                       <div className="xray-cell">
                         <div className="xray-cell-label">
-                          <Layers size={14} /> Mục tiêu bước này
+                          <Layers size={14} /> {pick('Mục tiêu bước này', 'Step Goal')}
                         </div>
                         <p>
                           <RichText text={walkthroughSteps[activeStepIdx].goal} />
@@ -350,7 +411,8 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
                       </div>
                       <div className="xray-cell">
                         <div className="xray-cell-label">
-                          <ShieldCheck size={14} /> Điểm ăn tiền khi trình bày
+                          <ShieldCheck size={14} />{' '}
+                          {pick('Điểm ăn tiền khi trình bày', 'High-Signal Talking Points')}
                         </div>
                         <p>
                           <RichText text={walkthroughSteps[activeStepIdx].whatToSay} />
@@ -360,7 +422,12 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
 
                     {walkthroughSteps[activeStepIdx].relatedNodeIds && (
                       <div className="sd-jump-nodes">
-                        <span>Soi nhanh thành phần liên quan trên Sơ đồ X-Ray:</span>
+                        <span>
+                          {pick(
+                            'Soi nhanh thành phần liên quan trên Sơ đồ X-Ray:',
+                            'Jump to related components in Architecture X-Ray:'
+                          )}
+                        </span>
                         <div className="atlas-link-btns">
                           {walkthroughSteps[activeStepIdx].relatedNodeIds!.map((nid) => {
                             const node = problem.nodes.find((n) => n.id === nid);
@@ -393,7 +460,7 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
                           )
                         }
                       >
-                        ← Bước trước
+                        {pick('← Bước trước', '← Previous Step')}
                       </button>
                       <button
                         type="button"
@@ -402,7 +469,7 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
                           setActiveStepIdx((activeStepIdx + 1) % walkthroughSteps.length)
                         }
                       >
-                        Bước tiếp theo →
+                        {pick('Bước tiếp theo →', 'Next Step →')}
                       </button>
                     </div>
                   </div>
@@ -413,7 +480,10 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
             {activeSubTab === 'blueprint' && (
               <div className="sd-blueprint-wrap">
                 <div className="sd-diagram-hint">
-                  <strong>Kéo thả tự do các node</strong> để sắp xếp sơ đồ hoặc <strong>bấm vào bất kỳ thành phần nào</strong> để soi chi tiết: Dùng gì? Phương pháp nào? Cấu trúc dữ liệu bên trong? Trade-offs?
+                  {pick(
+                    <><strong>Kéo thả tự do các node</strong> để sắp xếp sơ đồ hoặc <strong>bấm vào bất kỳ thành phần nào</strong> để soi chi tiết: Dùng gì? Phương pháp nào? Cấu trúc dữ liệu bên trong? Trade-offs?</>,
+                    <><strong>Drag any node freely</strong> to rearrange the diagram, or <strong>click any component</strong> to X-Ray: What tech is used? What pattern? Internal data structure? Trade-offs &amp; Failure Modes?</>
+                  )}
                 </div>
 
                 {/* Interactive Draggable Architecture Canvas */}
@@ -547,42 +617,42 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
                     <div className="xray-grid">
                       <div className="xray-cell">
                         <div className="xray-cell-label">
-                          <Wrench size={14} /> Chỗ này dùng công nghệ gì?
+                          <Wrench size={14} /> {pick('Chỗ này dùng công nghệ gì?', 'What technology is used here?')}
                         </div>
                         <p><RichText text={activeNode.whatIsUsed} /></p>
                       </div>
 
                       <div className="xray-cell">
                         <div className="xray-cell-label">
-                          <Layers size={14} /> Phương pháp &amp; Pattern áp dụng
+                          <Layers size={14} /> {pick('Phương pháp & Pattern áp dụng', 'Method & Pattern Applied')}
                         </div>
                         <p><RichText text={activeNode.methodApplied} /></p>
                       </div>
 
                       <div className="xray-cell">
                         <div className="xray-cell-label">
-                          <Database size={14} /> Cấu trúc dữ liệu bên trong (Under the Hood)
+                          <Database size={14} /> {pick('Cấu trúc dữ liệu bên trong (Under the Hood)', 'Internal Data Structure (Under the Hood)')}
                         </div>
                         <p><RichText text={activeNode.dataStructureInside} /></p>
                       </div>
 
                       <div className="xray-cell">
                         <div className="xray-cell-label">
-                          <Cpu size={14} /> Tại sao bắt buộc có thành phần này?
+                          <Cpu size={14} /> {pick('Tại sao bắt buộc có thành phần này?', 'Why is this component essential?')}
                         </div>
                         <p><RichText text={activeNode.whyHere} /></p>
                       </div>
 
                       <div className="xray-cell">
                         <div className="xray-cell-label">
-                          <Scale size={14} /> Đánh đổi (Engineering Trade-offs)
+                          <Scale size={14} /> {pick('Đánh đổi (Engineering Trade-offs)', 'Engineering Trade-offs')}
                         </div>
                         <p><RichText text={activeNode.tradeOffs} /></p>
                       </div>
 
                       <div className="xray-cell xray-cell-pitfall">
                         <div className="xray-cell-label">
-                          <ShieldCheck size={14} /> Khi thành phần này chết (Failure Mitigation)
+                          <ShieldCheck size={14} /> {pick('Khi thành phần này chết (Failure Mitigation)', 'Failure Mode & Mitigation')}
                         </div>
                         <p><RichText text={activeNode.failureMitigation} /></p>
                       </div>
@@ -595,13 +665,18 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
             {activeSubTab === 'capacity' && (
               <div className="capacity-wrap">
                 <div className="section-card">
-                  <h3>Mô phỏng Back-of-the-Envelope Estimation (Đổi thông số để xem hệ thống chịu tải)</h3>
+                  <h3>
+                    {pick(
+                      'Mô phỏng Back-of-the-Envelope Estimation (Đổi thông số để xem hệ thống chịu tải)',
+                      'Back-of-the-Envelope Capacity Estimator (Tune sliders to model load)'
+                    )}
+                  </h3>
                   <p className="prose-para">{problem.capacity.notes}</p>
 
                   <div className="slider-grid">
                     <label className="slider-item">
                       <div className="slider-top">
-                        <span>DAU (Triệu người dùng/ngày)</span>
+                        <span>{pick('DAU (Triệu người dùng/ngày)', 'DAU (Million users/day)')}</span>
                         <strong>{dauM}M</strong>
                       </div>
                       <input
@@ -615,7 +690,7 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
 
                     <label className="slider-item">
                       <div className="slider-top">
-                        <span>Số lần Ghi / User / Ngày</span>
+                        <span>{pick('Số lần Ghi / User / Ngày', 'Writes / User / Day')}</span>
                         <strong>{writesPerUser}</strong>
                       </div>
                       <input
@@ -629,7 +704,7 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
 
                     <label className="slider-item">
                       <div className="slider-top">
-                        <span>Tỷ lệ Đọc : Ghi (Read:Write Ratio)</span>
+                        <span>{pick('Tỷ lệ Đọc : Ghi (Read:Write Ratio)', 'Read : Write Ratio')}</span>
                         <strong>{rwRatio}:1</strong>
                       </div>
                       <input
@@ -643,7 +718,7 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
 
                     <label className="slider-item">
                       <div className="slider-top">
-                        <span>Kích thước 1 bản ghi (Bytes)</span>
+                        <span>{pick('Kích thước 1 bản ghi (Bytes)', 'Record Payload Size (Bytes)')}</span>
                         <strong>{payloadBytes} B</strong>
                       </div>
                       <input
@@ -659,27 +734,35 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
 
                   <div className="kpi-grid">
                     <div className="kpi-card">
-                      <div className="kpi-label">Write QPS (Trung bình)</div>
+                      <div className="kpi-label">{pick('Write QPS (Trung bình)', 'Write QPS (Avg)')}</div>
                       <div className="kpi-value text-cyan">{formatNum(avgWriteQps)} req/s</div>
                       <div className="kpi-sub">Peak (3x): {formatNum(avgWriteQps * 3)} req/s</div>
                     </div>
 
                     <div className="kpi-card">
-                      <div className="kpi-label">Read QPS (Trung bình)</div>
+                      <div className="kpi-label">{pick('Read QPS (Trung bình)', 'Read QPS (Avg)')}</div>
                       <div className="kpi-value text-emerald">{formatNum(avgReadQps)} req/s</div>
                       <div className="kpi-sub">Peak (3x): {formatNum(peakReadQps)} req/s</div>
                     </div>
 
                     <div className="kpi-card">
-                      <div className="kpi-label">Băng thông Đọc / Ghi</div>
+                      <div className="kpi-label">{pick('Băng thông Đọc / Ghi', 'Read / Write Bandwidth')}</div>
                       <div className="kpi-value text-amber">{readBandwidthMBs.toFixed(1)} MB/s</div>
                       <div className="kpi-sub">Write Ingress: {writeBandwidthMBs.toFixed(2)} MB/s</div>
                     </div>
 
                     <div className="kpi-card">
-                      <div className="kpi-label">Lưu trữ {problem.capacity.retentionYears} năm (Raw)</div>
+                      <div className="kpi-label">
+                        {pick(
+                          `Lưu trữ ${problem.capacity.retentionYears} năm (Raw)`,
+                          `${problem.capacity.retentionYears}-Year Storage (Raw)`
+                        )}
+                      </div>
                       <div className="kpi-value text-violet">{storage5YrTB.toFixed(2)} TB</div>
-                      <div className="kpi-sub">Với Replication x3: {(storage5YrTB * 3).toFixed(2)} TB</div>
+                      <div className="kpi-sub">
+                        {pick('Với Replication x3:', 'With 3x Replication:')}{' '}
+                        {(storage5YrTB * 3).toFixed(2)} TB
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -697,7 +780,8 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
                         <span>{sc.context}</span>
                       </div>
                       <h4>
-                        Tình huống #{sIdx + 1}: <RichText text={sc.question} />
+                        {pick(`Tình huống #${sIdx + 1}:`, `Scenario #${sIdx + 1}:`)}{' '}
+                        <RichText text={sc.question} />
                       </h4>
 
                       <div className="scenario-options">
@@ -746,7 +830,10 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
                   <div className="sd-complete-banner">
                     <CheckCircle2 size={18} className="text-emerald" />
                     <span>
-                      Tuyệt vời! Bạn đã xử lý chính xác toàn bộ tình huống Trade-off của bài System Design này.
+                      {pick(
+                        'Tuyệt vời! Bạn đã xử lý chính xác toàn bộ tình huống Trade-off của bài System Design này.',
+                        'Excellent! You solved every architecture trade-off scenario in this System Design problem.'
+                      )}
                     </span>
                     {!isSolved && (
                       <button
@@ -754,7 +841,7 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
                         className="btn-run-primary"
                         onClick={() => onSolved(problem.id)}
                       >
-                        Lưu hoàn thành
+                        {pick('Lưu hoàn thành', 'Save Completion')}
                       </button>
                     )}
                   </div>
