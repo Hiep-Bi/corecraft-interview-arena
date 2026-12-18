@@ -13,6 +13,7 @@ import {
   Server,
   ShieldCheck,
   Sparkles,
+  Zap,
 } from 'lucide-react';
 import {
   AI_CORE_PROBLEMS,
@@ -31,6 +32,7 @@ interface DashboardViewProps {
   solvedIds: Set<string>;
   onSelectProblem: (problemId: string) => void;
   onOpenAtlas: () => void;
+  onOpenLab: () => void;
 }
 
 const TRACK_LABELS: Record<TrackId, string> = {
@@ -46,6 +48,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   solvedIds,
   onSelectProblem,
   onOpenAtlas,
+  onOpenLab,
 }) => {
   const [roleFilter, setRoleFilter] = useState<'all' | RoleId>('all');
   const [trackFilter, setTrackFilter] = useState<'all' | TrackId>('all');
@@ -149,11 +152,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </button>
             <button
               type="button"
+              className="btn-lab-cta btn-lg"
+              onClick={onOpenLab}
+            >
+              <Zap size={16} />
+              Mở Lab Kéo Thả &amp; Mô phỏng 100K QPS
+            </button>
+            <button
+              type="button"
               className="btn-secondary btn-lg"
               onClick={onOpenAtlas}
             >
               <Compass size={16} />
-              Bản đồ Dạng bài &amp; Phương pháp
+              Bản đồ Dạng bài
             </button>
           </div>
         </div>

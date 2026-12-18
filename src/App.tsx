@@ -1,15 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { Compass, Cpu, LayoutGrid, Trophy } from 'lucide-react';
+import { Compass, Cpu, LayoutGrid, Trophy, Zap } from 'lucide-react';
 import { ALL_PROBLEMS, isCodingProblem, isSystemDesignProblem } from './data';
 import { DashboardView } from './components/DashboardView';
 import { CodingWorkspace } from './components/CodingWorkspace';
 import { SystemDesignWorkspace } from './components/SystemDesignWorkspace';
 import { PatternAtlasView } from './components/PatternAtlasView';
+import { ArchitectureLabView } from './components/ArchitectureLabView';
 
 const STORAGE_KEY = 'corecraft_solved_ids_v1';
 
 type ViewMode =
   | { type: 'dashboard' }
+  | { type: 'lab' }
   | { type: 'atlas' }
   | { type: 'problem'; problemId: string };
 
@@ -76,11 +78,19 @@ export const App: React.FC = () => {
           </button>
           <button
             type="button"
+            className={view.type === 'lab' ? 'is-active' : ''}
+            onClick={() => setView({ type: 'lab' })}
+          >
+            <Zap size={15} />
+            Lab Kéo Thả &amp; Traffic
+          </button>
+          <button
+            type="button"
             className={view.type === 'atlas' ? 'is-active' : ''}
             onClick={() => setView({ type: 'atlas' })}
           >
             <Compass size={15} />
-            Bản đồ Dạng bài &amp; Phương pháp
+            Bản đồ Dạng bài
           </button>
         </nav>
 
@@ -101,8 +111,11 @@ export const App: React.FC = () => {
             solvedIds={solvedIds}
             onSelectProblem={(id) => setView({ type: 'problem', problemId: id })}
             onOpenAtlas={() => setView({ type: 'atlas' })}
+            onOpenLab={() => setView({ type: 'lab' })}
           />
         )}
+
+        {view.type === 'lab' && <ArchitectureLabView />}
 
         {view.type === 'atlas' && (
           <PatternAtlasView
@@ -125,6 +138,7 @@ export const App: React.FC = () => {
             isSolved={solvedIds.has(activeProblem.id)}
             onSolved={markSolved}
             onBack={() => setView({ type: 'dashboard' })}
+            onOpenLab={() => setView({ type: 'lab' })}
           />
         )}
       </main>

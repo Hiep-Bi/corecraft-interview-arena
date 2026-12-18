@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   Wrench,
   XCircle,
+  Zap,
 } from 'lucide-react';
 import type { ArchitectureNode, SystemDesignProblem, SystemDesignWalkthroughStep } from '../types';
 import { RichText } from './RichText';
@@ -28,6 +29,7 @@ interface SystemDesignWorkspaceProps {
   isSolved: boolean;
   onSolved: (problemId: string) => void;
   onBack: () => void;
+  onOpenLab?: () => void;
 }
 
 export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
@@ -35,10 +37,16 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
   isSolved,
   onSolved,
   onBack,
+  onOpenLab,
 }) => {
   const [selectedNodeId, setSelectedNodeId] = useState<string>(problem.nodes[0]?.id ?? '');
   const [activeSubTab, setActiveSubTab] = useState<'walkthrough' | 'blueprint' | 'capacity' | 'scenarios'>('blueprint');
   const [activeStepIdx, setActiveStepIdx] = useState(0);
+  const [nodePositions, setNodePositions] = useState<Record<string, { x: number; y: number }>>(() =>
+    Object.fromEntries(problem.nodes.map((n) => [n.id, { x: n.x, y: n.y }]))
+  );
+  const archCanvasRef = useRef<HTMLDivElement>(null);
+  const draggingNodeRef = useRef<string | null>(null);
 
   // Capacity calculator interactive sliders
   const [dauM, setDauM] = useState(problem.capacity.dauMillions);
@@ -53,6 +61,9 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
     setSelectedNodeId(problem.nodes[0]?.id ?? '');
     setActiveSubTab('blueprint');
     setActiveStepIdx(0);
+    setNodePositions(
+      Object.fromEntries(problem.nodes.map((n) => [n.id, { x: n.x, y: n.y }]))
+    );
     setDauM(problem.capacity.dauMillions);
     setWritesPerUser(problem.capacity.writesPerUserPerDay);
     setRwRatio(problem.capacity.readWriteRatio);
@@ -153,7 +164,17 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
           </div>
         </div>
 
-        <div className="workspace-topbar-right">
+        <div className="workspace-topbar-right" style={{ display: 'flex', gap: 8 }}>
+          {onOpenLab && (
+            <button
+              type="button"
+              className="btn-lab-cta"
+              onClick={onOpenLab}
+            >
+              <Zap size={14} />
+              Thử kéo thả &amp; mô phỏng Traffic
+            </button>
+          )}
           <button
             type="button"
             className="btn-run-primary"
@@ -392,11 +413,11 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
             {activeSubTab === 'blueprint' && (
               <div className="sd-blueprint-wrap">
                 <div className="sd-diagram-hint">
-                  Bấm vào bất kỳ thành phần nào trên sơ đồ để soi chi tiết: <strong>Dùng gì? Phương pháp nào áp dụng? Cấu trúc dữ liệu bên trong? Trade-offs?</strong>
+                  <strong>Kéo thả tự do các node</strong> để sắp xếp sơ đồ hoặc <strong>bấm vào bất kỳ thành phần nào</strong> để soi chi tiết: Dùng gì? Phương pháp nào? Cấu trúc dữ liệu bên trong? Trade-offs?
                 </div>
 
-                {/* Interactive Architecture Canvas */}
-                <div className="arch-canvas">
+                {/* Interactive Draggable Architecture Canvas */}
+                <div className="arch-canvas" ref={archCanvasRef}>
                   <svg className="arch-edges-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
                     <defs>
                       <marker
@@ -426,16 +447,18 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
                       const fromNode = problem.nodes.find((n) => n.id === edge.from);
                       const toNode = problem.nodes.find((n) => n.id === edge.to);
                       if (!fromNode || !toNode) return null;
+                      const fp = nodePositions[fromNode.id] ?? { x: fromNode.x, y: fromNode.y };
+                      const tp = nodePositions[toNode.id] ?? { x: toNode.x, y: toNode.y };
                       const isConnected =
                         activeNode?.id === fromNode.id || activeNode?.id === toNode.id;
 
                       return (
                         <g key={idx}>
                           <line
-                            x1={fromNode.x}
-                            y1={fromNode.y}
-                            x2={toNode.x}
-                            y2={toNode.y}
+                            x1={fp.x}
+                            y1={fp.y}
+                            x2={tp.x}
+                            y2={tp.y}
                             stroke={
                               edge.async
                                 ? '#f59e0b'
@@ -457,8 +480,10 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
                     const fromNode = problem.nodes.find((n) => n.id === edge.from);
                     const toNode = problem.nodes.find((n) => n.id === edge.to);
                     if (!fromNode || !toNode) return null;
-                    const mx = (fromNode.x + toNode.x) / 2;
-                    const my = (fromNode.y + toNode.y) / 2;
+                    const fp = nodePositions[fromNode.id] ?? { x: fromNode.x, y: fromNode.y };
+                    const tp = nodePositions[toNode.id] ?? { x: toNode.x, y: toNode.y };
+                    const mx = (fp.x + tp.x) / 2;
+                    const my = (fp.y + tp.y) / 2;
                     return (
                       <div
                         key={`lbl-${idx}`}
@@ -470,16 +495,32 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
                     );
                   })}
 
-                  {/* Nodes */}
+                  {/* Draggable Nodes */}
                   {problem.nodes.map((node) => {
                     const isSelected = node.id === activeNode?.id;
+                    const pos = nodePositions[node.id] ?? { x: node.x, y: node.y };
                     return (
                       <button
                         key={node.id}
                         type="button"
                         onClick={() => setSelectedNodeId(node.id)}
+                        onPointerDown={(e) => {
+                          setSelectedNodeId(node.id);
+                          draggingNodeRef.current = node.id;
+                          e.currentTarget.setPointerCapture(e.pointerId);
+                        }}
+                        onPointerMove={(e) => {
+                          if (draggingNodeRef.current !== node.id || !archCanvasRef.current) return;
+                          const rect = archCanvasRef.current.getBoundingClientRect();
+                          const nx = Math.max(8, Math.min(92, ((e.clientX - rect.left) / rect.width) * 100));
+                          const ny = Math.max(12, Math.min(88, ((e.clientY - rect.top) / rect.height) * 100));
+                          setNodePositions((prev) => ({ ...prev, [node.id]: { x: nx, y: ny } }));
+                        }}
+                        onPointerUp={() => {
+                          draggingNodeRef.current = null;
+                        }}
                         className={`arch-node xray-${node.color} ${isSelected ? 'is-selected' : ''}`}
-                        style={{ left: `${node.x}%`, top: `${node.y}%` }}
+                        style={{ left: `${pos.x}%`, top: `${pos.y}%`, cursor: 'grab' }}
                       >
                         <span className="arch-node-tier">{node.tier.toUpperCase()}</span>
                         <span className="arch-node-title">{node.label}</span>
