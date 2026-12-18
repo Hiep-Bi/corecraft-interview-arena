@@ -81,7 +81,13 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
               {problem.difficulty}
             </span>
             <span className={`track-badge track-${problem.track}`}>
-              {problem.track === 'dsa' ? 'DSA Code Tay' : 'Kiến trúc LLD'}
+              {problem.track === 'dsa'
+                ? 'DSA Code Tay'
+                : problem.track === 'lld'
+                ? 'Kiến trúc LLD'
+                : problem.track === 'ai-core'
+                ? 'AI/ML Core Code Tay'
+                : 'LLM & Agent LLD'}
             </span>
             {isSolved && (
               <span className="solved-pill">

@@ -1,4 +1,15 @@
-export type TrackId = 'dsa' | 'lld' | 'system-design';
+export type RoleId = 'swe' | 'ai';
+
+export type TrackId =
+  | 'dsa'
+  | 'lld'
+  | 'system-design'
+  | 'ai-core'
+  | 'ai-lld'
+  | 'ai-system-design';
+
+export type CodingTrackId = 'dsa' | 'lld' | 'ai-core' | 'ai-lld';
+export type SystemDesignTrackId = 'system-design' | 'ai-system-design';
 
 export type Difficulty = 'Easy' | 'Medium' | 'Hard';
 
@@ -64,7 +75,7 @@ export interface CodingTestCase {
 export interface CodingProblem {
   id: string;
   number: number;
-  track: 'dsa' | 'lld';
+  track: CodingTrackId;
   topic?: string;
   title: string;
   subtitle: string;
@@ -152,7 +163,7 @@ export interface SystemDesignWalkthroughStep {
 export interface SystemDesignProblem {
   id: string;
   number: number;
-  track: 'system-design';
+  track: SystemDesignTrackId;
   topic?: string;
   title: string;
   subtitle: string;
@@ -183,7 +194,13 @@ export type AnyProblem = CodingProblem | SystemDesignProblem;
 export interface PatternAtlasEntry {
   id: string;
   name: string;
-  category: 'DSA Core' | 'Code Architecture (LLD)' | 'System Design (HLD)';
+  category:
+    | 'DSA Core'
+    | 'Code Architecture (LLD)'
+    | 'System Design (HLD)'
+    | 'AI / ML Core'
+    | 'LLM & Agent Engineering'
+    | 'AI System Design';
   color: HighlightColor;
   whenToUse: string[];
   coreTools: string[];

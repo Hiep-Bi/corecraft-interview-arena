@@ -142,7 +142,9 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
             <span className={`diff-badge diff-${problem.difficulty.toLowerCase()}`}>
               {problem.difficulty}
             </span>
-            <span className="track-badge track-system-design">System Design HLD</span>
+            <span className={`track-badge track-${problem.track}`}>
+              {problem.track === 'ai-system-design' ? 'AI System Design' : 'System Design HLD'}
+            </span>
             {isSolved && (
               <span className="solved-pill">
                 <CheckCircle2 size={13} /> Đã làm chủ

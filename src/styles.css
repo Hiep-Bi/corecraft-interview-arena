@@ -247,6 +247,47 @@ button {
   gap: 10px;
 }
 
+.role-switcher {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 11px;
+  background: rgba(8, 12, 20, 0.72);
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 16px;
+}
+
+.role-switcher button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+
+.role-switcher button:hover {
+  color: var(--text-primary);
+}
+
+.role-switcher button.is-active {
+  background: var(--cyan-bg);
+  color: var(--cyan);
+  border-color: rgba(34, 211, 238, 0.4);
+}
+
+.role-switcher button.is-active.is-ai {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(167, 139, 250, 0.2));
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
 .btn-run-primary {
   display: inline-flex;
   align-items: center;
@@ -541,6 +582,21 @@ button {
 .track-system-design {
   background: var(--violet-bg);
   color: var(--violet);
+}
+
+.track-ai-core {
+  background: var(--emerald-bg);
+  color: var(--emerald);
+}
+
+.track-ai-lld {
+  background: rgba(56, 189, 248, 0.14);
+  color: #38bdf8;
+}
+
+.track-ai-system-design {
+  background: var(--rose-bg);
+  color: var(--rose);
 }
 
 .diff-badge {

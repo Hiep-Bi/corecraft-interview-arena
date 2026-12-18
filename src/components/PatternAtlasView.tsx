@@ -39,8 +39,17 @@ export const PatternAtlasView: React.FC<PatternAtlasViewProps> = ({
         </div>
 
         <div className="atlas-filter-pills">
-          {(['ALL', 'DSA Core', 'Code Architecture (LLD)', 'System Design (HLD)'] as const).map(
-            (cat) => (
+          {(
+            [
+              'ALL',
+              'DSA Core',
+              'Code Architecture (LLD)',
+              'System Design (HLD)',
+              'AI / ML Core',
+              'LLM & Agent Engineering',
+              'AI System Design',
+            ] as const
+          ).map((cat) => (
               <button
                 key={cat}
                 type="button"
