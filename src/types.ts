@@ -26,6 +26,10 @@ export interface CodeXRayAnnotation {
   title: string;
   badge: string;
   color: HighlightColor;
+  /** Bước này cần hiểu bản chất gì? (Optional override; falls back gracefully to whyHere + methodApplied) */
+  mustUnderstand?: string;
+  /** Chạy tay minh họa trạng thái ở bước này */
+  dryRunTrace?: string;
   whatIsUsed: string;
   methodApplied: string;
   whyHere: string;
@@ -61,6 +65,7 @@ export interface CodingProblem {
   id: string;
   number: number;
   track: 'dsa' | 'lld';
+  topic?: string;
   title: string;
   subtitle: string;
   difficulty: Difficulty;
@@ -136,10 +141,19 @@ export interface CapacityEstimatorConfig {
   notes: string;
 }
 
+export interface SystemDesignWalkthroughStep {
+  stepTitle: string;
+  goal: string;
+  mustUnderstand: string;
+  whatToSay: string;
+  relatedNodeIds?: string[];
+}
+
 export interface SystemDesignProblem {
   id: string;
   number: number;
   track: 'system-design';
+  topic?: string;
   title: string;
   subtitle: string;
   difficulty: Difficulty;
@@ -156,6 +170,7 @@ export interface SystemDesignProblem {
   edges: ArchitectureEdge[];
   capacity: CapacityEstimatorConfig;
   scenarios: SystemDesignScenario[];
+  walkthroughSteps?: SystemDesignWalkthroughStep[];
   deepDiveChecklist: {
     topic: string;
     whatToMention: string;

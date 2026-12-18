@@ -3,11 +3,13 @@ import {
   Activity,
   AlertTriangle,
   ArrowLeft,
+  Brain,
   Building2,
   Calculator,
   CheckCircle2,
   Cpu,
   Database,
+  Footprints,
   HelpCircle,
   Layers,
   Microscope,
@@ -18,7 +20,7 @@ import {
   Wrench,
   XCircle,
 } from 'lucide-react';
-import type { ArchitectureNode, SystemDesignProblem } from '../types';
+import type { ArchitectureNode, SystemDesignProblem, SystemDesignWalkthroughStep } from '../types';
 import { RichText } from './RichText';
 
 interface SystemDesignWorkspaceProps {
@@ -35,7 +37,8 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
   onBack,
 }) => {
   const [selectedNodeId, setSelectedNodeId] = useState<string>(problem.nodes[0]?.id ?? '');
-  const [activeSubTab, setActiveSubTab] = useState<'blueprint' | 'capacity' | 'scenarios'>('blueprint');
+  const [activeSubTab, setActiveSubTab] = useState<'walkthrough' | 'blueprint' | 'capacity' | 'scenarios'>('blueprint');
+  const [activeStepIdx, setActiveStepIdx] = useState(0);
 
   // Capacity calculator interactive sliders
   const [dauM, setDauM] = useState(problem.capacity.dauMillions);
@@ -49,6 +52,7 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
   useEffect(() => {
     setSelectedNodeId(problem.nodes[0]?.id ?? '');
     setActiveSubTab('blueprint');
+    setActiveStepIdx(0);
     setDauM(problem.capacity.dauMillions);
     setWritesPerUser(problem.capacity.writesPerUserPerDay);
     setRwRatio(problem.capacity.readWriteRatio);
@@ -75,6 +79,46 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
     if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
     return n.toFixed(1);
   };
+
+  const walkthroughSteps: SystemDesignWalkthroughStep[] =
+    problem.walkthroughSteps && problem.walkthroughSteps.length > 0
+      ? problem.walkthroughSteps
+      : [
+          {
+            stepTitle: 'Bước 1 — Chốt Phạm vi & Đọc Tín hiệu Scale (5 phút đầu)',
+            goal: 'Không vẽ kiến trúc ngay! Phải chốt rõ Functional & Non-Functional Requirements trước mặt Interviewer.',
+            mustUnderstand: `Hiểu bản chất bài toán này là **${problem.primaryPattern}** ở quy mô **${problem.scaleTarget}**. Quyết định sớm hệ thống thiên về Read-heavy hay Write-heavy, ưu tiên Consistency (CP) hay Availability (AP).`,
+            whatToSay: `Hãy nhắc rõ 3 yêu cầu cốt lõi: ${problem.nonFunctionalReqs[0] ?? 'Độ trễ thấp & chịu tải cao'}.`,
+          },
+          {
+            stepTitle: 'Bước 2 — Back-of-the-Envelope Estimation (5 phút)',
+            goal: 'Dùng con số QPS, băng thông và dung lượng 5 năm để CHỨNG MINH vì sao cần Cache, Queue và Sharding.',
+            mustUnderstand: `Biết chuyển từ DAU (${problem.capacity.dauMillions}M) → Average QPS → Peak QPS (×3) và Storage (${problem.capacity.retentionYears} năm). Con số > 10K QPS/node chính là bằng chứng thuyết phục để thêm tầng Cache & Sharding.`,
+            whatToSay: problem.capacity.notes,
+          },
+          {
+            stepTitle: 'Bước 3 — Vẽ High-Level Data Flow & Tách Tầng (15 phút)',
+            goal: 'Đi từ Client → Edge/LB → Stateless/Stateful Service → Cache/Async Queue → Storage theo đúng luồng Request.',
+            mustUnderstand: `Hiểu vai trò và cấu trúc dữ liệu bên trong của từng thành phần: ${problem.nodes.map((n) => `**${n.label}**`).join(' → ')}.`,
+            whatToSay: `Tách rõ đường dẫn nóng (Critical Path đồng bộ, p99 thấp) khỏi các tác vụ phụ chạy bất đồng bộ qua Message Queue.`,
+            relatedNodeIds: problem.nodes.slice(0, 3).map((n) => n.id),
+          },
+          {
+            stepTitle: 'Bước 4 — Deep-Dive Nút thắt Cổ chai & Cấu trúc Dữ liệu (15 phút)',
+            goal: 'Đi thẳng vào 2–3 điểm khó nhất mà Senior/Staff bắt buộc phải giải được.',
+            mustUnderstand: problem.deepDiveChecklist
+              .map((c) => `**${c.topic}** (${c.pattern}): ${c.whatToMention}`)
+              .join(' • '),
+            whatToSay: 'Chủ động chỉ ra điểm nghẽn (Hot Key, Race Condition, Unbounded Partition) trước khi interviewer kịp hỏi vặn!',
+            relatedNodeIds: problem.nodes.slice(3).map((n) => n.id),
+          },
+          {
+            stepTitle: 'Bước 5 — Failure Modes, Trade-offs & Quan sát hệ thống (5 phút)',
+            goal: 'Chứng minh tư duy Production: khi Cache, DB hoặc 1 AZ sập thì hệ thống sống sót thế nào?',
+            mustUnderstand: 'Mọi lựa chọn kiến trúc đều là **Trade-off** (đánh đổi Consistency vs Latency, RAM cost vs Disk IOPS, Complexity vs Availability). Biết đặt Circuit Breaker, Fail-Open/Fail-Closed, Multi-AZ Replication và Monitoring p99.',
+            whatToSay: 'Kết thúc bằng việc tự phân tích 1 điểm yếu lớn nhất trong thiết kế hiện tại và cách tiến hóa khi traffic tăng thêm 10x.',
+          },
+        ];
 
   const allScenariosCorrect =
     problem.scenarios.length > 0 &&
@@ -203,7 +247,15 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
               onClick={() => setActiveSubTab('blueprint')}
             >
               <Microscope size={14} />
-              Sơ đồ Kiến trúc X-Ray ({problem.nodes.length} thành phần)
+              Sơ đồ Kiến trúc X-Ray ({problem.nodes.length})
+            </button>
+            <button
+              type="button"
+              className={activeSubTab === 'walkthrough' ? 'is-active' : ''}
+              onClick={() => setActiveSubTab('walkthrough')}
+            >
+              <Footprints size={14} />
+              Hướng dẫn giải {walkthroughSteps.length} bước
             </button>
             <button
               type="button"
@@ -211,7 +263,7 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
               onClick={() => setActiveSubTab('capacity')}
             >
               <Calculator size={14} />
-              Ước lượng Tải (Back-of-the-Envelope)
+              Ước lượng Tải
             </button>
             <button
               type="button"
@@ -219,11 +271,122 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
               onClick={() => setActiveSubTab('scenarios')}
             >
               <HelpCircle size={14} />
-              Thử thách Trade-off ({problem.scenarios.length})
+              Trade-off ({problem.scenarios.length})
             </button>
           </div>
 
           <div className="sd-right-scroll">
+            {activeSubTab === 'walkthrough' && (
+              <div className="sd-walkthrough-wrap">
+                <div className="step-timeline">
+                  {walkthroughSteps.map((st, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setActiveStepIdx(idx)}
+                      className={`step-node-btn xray-cyan ${activeStepIdx === idx ? 'is-active' : ''}`}
+                    >
+                      <span className="step-circle">{idx + 1}</span>
+                      <span className="step-node-text">
+                        <strong>Bước {idx + 1}</strong>
+                        <small>{st.stepTitle.replace(/^Bước \d+\s*—\s*/, '').slice(0, 26)}...</small>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+
+                {walkthroughSteps[activeStepIdx] && (
+                  <div className="xray-inspector xray-cyan">
+                    <div className="xray-inspector-head">
+                      <div className="xray-inspector-title-row">
+                        <span className="xray-badge-solid xray-cyan">
+                          Bước {activeStepIdx + 1}/{walkthroughSteps.length}
+                        </span>
+                        <h4>{walkthroughSteps[activeStepIdx].stepTitle}</h4>
+                      </div>
+                    </div>
+
+                    <div className="must-understand-box">
+                      <div className="mu-label">
+                        <Brain size={15} />
+                        Ở bước này bạn CẦN HIỂU bản chất gì?
+                      </div>
+                      <p>
+                        <RichText text={walkthroughSteps[activeStepIdx].mustUnderstand} />
+                      </p>
+                    </div>
+
+                    <div className="xray-grid">
+                      <div className="xray-cell">
+                        <div className="xray-cell-label">
+                          <Layers size={14} /> Mục tiêu bước này
+                        </div>
+                        <p>
+                          <RichText text={walkthroughSteps[activeStepIdx].goal} />
+                        </p>
+                      </div>
+                      <div className="xray-cell">
+                        <div className="xray-cell-label">
+                          <ShieldCheck size={14} /> Điểm ăn tiền khi trình bày
+                        </div>
+                        <p>
+                          <RichText text={walkthroughSteps[activeStepIdx].whatToSay} />
+                        </p>
+                      </div>
+                    </div>
+
+                    {walkthroughSteps[activeStepIdx].relatedNodeIds && (
+                      <div className="sd-jump-nodes">
+                        <span>Soi nhanh thành phần liên quan trên Sơ đồ X-Ray:</span>
+                        <div className="atlas-link-btns">
+                          {walkthroughSteps[activeStepIdx].relatedNodeIds!.map((nid) => {
+                            const node = problem.nodes.find((n) => n.id === nid);
+                            if (!node) return null;
+                            return (
+                              <button
+                                key={nid}
+                                type="button"
+                                className="atlas-prob-btn"
+                                onClick={() => {
+                                  setSelectedNodeId(nid);
+                                  setActiveSubTab('blueprint');
+                                }}
+                              >
+                                {node.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="xray-step-footer">
+                      <button
+                        type="button"
+                        className="btn-ghost-sm"
+                        onClick={() =>
+                          setActiveStepIdx(
+                            (activeStepIdx - 1 + walkthroughSteps.length) % walkthroughSteps.length
+                          )
+                        }
+                      >
+                        ← Bước trước
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-confirm-step"
+                        onClick={() =>
+                          setActiveStepIdx((activeStepIdx + 1) % walkthroughSteps.length)
+                        }
+                      >
+                        Bước tiếp theo →
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {activeSubTab === 'blueprint' && (
               <div className="sd-blueprint-wrap">
                 <div className="sd-diagram-hint">

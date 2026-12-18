@@ -124,7 +124,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
               onClick={() => setActiveTab('xray')}
             >
               <Microscope size={14} />
-              Giải phẫu Code (X-Ray)
+              Hướng dẫn giải từng bước &amp; X-Ray
               <span className="tab-count">{problem.xrayAnnotations.length}</span>
             </button>
 
@@ -318,6 +318,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                     code={problem.referenceSolution}
                     annotations={problem.xrayAnnotations}
                     primaryPattern={problem.primaryPattern}
+                    thinkingProgression={problem.thinkingProgression}
                     onCopyToEditor={handleCopySolution}
                   />
                 )}

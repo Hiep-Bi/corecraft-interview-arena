@@ -3,8 +3,9 @@ import type { SystemDesignProblem } from '../types';
 export const SYSTEM_DESIGN_PROBLEMS: SystemDesignProblem[] = [
   {
     id: 'sd-url-shortener',
-    number: 11,
+    number: 43,
     track: 'system-design',
+    topic: 'Caching & Storage',
     title: 'Distributed URL Shortener (TinyURL / Bitly)',
     subtitle: 'Hệ thống rút gọn link chịu tải 100M DAU, tỷ lệ Đọc/Ghi 100:1, độ trễ < 20ms',
     difficulty: 'Medium',
@@ -225,8 +226,9 @@ export const SYSTEM_DESIGN_PROBLEMS: SystemDesignProblem[] = [
   },
   {
     id: 'sd-distributed-rate-limiter',
-    number: 12,
+    number: 44,
     track: 'system-design',
+    topic: 'API Gateway & Resilience',
     title: 'Distributed API Gateway & Rate Limiter',
     subtitle: 'Bảo vệ hạ tầng 500,000 QPS đa cụm server chống Race Condition & Cascading Failure',
     difficulty: 'Hard',
@@ -390,8 +392,9 @@ export const SYSTEM_DESIGN_PROBLEMS: SystemDesignProblem[] = [
   },
   {
     id: 'sd-realtime-chat',
-    number: 13,
+    number: 45,
     track: 'system-design',
+    topic: 'Real-Time Messaging',
     title: 'Real-Time Chat & Presence (WhatsApp / Slack)',
     subtitle: 'Nhắn tin tức thời 50M kết nối WebSocket đồng thời, đảm bảo thứ tự & lưu trữ tỷ tin nhắn',
     difficulty: 'Hard',

@@ -38,6 +38,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       return (
         p.title.toLowerCase().includes(q) ||
         p.subtitle.toLowerCase().includes(q) ||
+        (p.topic && p.topic.toLowerCase().includes(q)) ||
         p.primaryPattern.toLowerCase().includes(q) ||
         p.techniques.some((t) => t.toLowerCase().includes(q)) ||
         p.companies.some((c) => c.toLowerCase().includes(q))
@@ -190,6 +191,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             aria-label="Lọc theo độ khó"
           >
             <option value="all">Mọi độ khó</option>
+            <option value="Easy">Easy</option>
             <option value="Medium">Medium</option>
             <option value="Hard">Hard</option>
           </select>

@@ -1086,11 +1086,221 @@ button {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
   padding: 12px 14px;
   border-radius: 10px;
   background: var(--bg-surface);
   border: 1px solid rgba(34, 211, 238, 0.3);
+}
+
+.xray-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.xray-mode-switch {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--bg-code);
+  border: 1px solid var(--border-subtle);
+}
+
+.xray-mode-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 5px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.xray-mode-switch button.is-active {
+  background: var(--cyan-bg);
+  color: var(--cyan);
+}
+
+/* Step-by-Step Guided Roadmap */
+.step-roadmap-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 11px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.step-roadmap-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.step-roadmap-pct {
+  font-family: var(--font-mono);
+  color: var(--emerald);
+  font-weight: 700;
+}
+
+.step-timeline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.step-node-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--bg-code);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  text-align: left;
+  transition: all 0.14s ease;
+}
+
+.step-node-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.step-node-btn.is-active {
+  border-color: var(--cyan);
+  background: rgba(34, 211, 238, 0.1);
+  color: var(--text-primary);
+}
+
+.step-node-btn.is-done .step-circle {
+  background: var(--emerald-bg);
+  color: var(--emerald);
+  border-color: var(--emerald);
+}
+
+.step-circle {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.step-node-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.step-node-text strong {
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.step-node-text small {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.must-understand-box {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.09), rgba(167, 139, 250, 0.08));
+  border: 1px solid rgba(34, 211, 238, 0.35);
+}
+
+.mu-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cyan);
+  margin-bottom: 5px;
+}
+
+.must-understand-box p {
+  font-size: 13px;
+  color: #f1f5f9;
+}
+
+.mu-trace {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.25);
+  font-size: 12.2px;
+  color: #cbd5e1;
+}
+
+.xray-step-footer {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-confirm-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  background: var(--emerald-bg);
+  color: var(--emerald);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.btn-confirm-step:hover {
+  background: rgba(16, 185, 129, 0.22);
+}
+
+.xray-line.is-dimmed {
+  opacity: 0.48;
+}
+
+.xray-line.is-dimmed:hover {
+  opacity: 0.92;
+}
+
+.sd-walkthrough-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sd-jump-nodes {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
 }
 
 .xray-banner-left {

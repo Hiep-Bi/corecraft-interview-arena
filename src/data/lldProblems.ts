@@ -3,8 +3,9 @@ import type { CodingProblem } from '../types';
 export const LLD_PROBLEMS: CodingProblem[] = [
   {
     id: 'lru-cache-o1',
-    number: 7,
+    number: 31,
     track: 'lld',
+    topic: 'Caching & Eviction',
     title: 'LRU Cache (O(1) Get & Put)',
     subtitle: 'Thiết kế bộ nhớ đệm đuổi phần tử ít dùng nhất bằng HashMap + Doubly Linked List',
     difficulty: 'Medium',
@@ -267,8 +268,9 @@ class LRUCache {
   },
   {
     id: 'token-bucket-rate-limiter',
-    number: 8,
+    number: 32,
     track: 'lld',
+    topic: 'API Resilience',
     title: 'Token Bucket API Rate Limiter',
     subtitle: 'Xây dựng bộ giới hạn lưu lượng API với Lazy Refill & Clock Injection',
     difficulty: 'Medium',
@@ -504,8 +506,9 @@ class LRUCache {
   },
   {
     id: 'async-concurrency-pool',
-    number: 9,
+    number: 33,
     track: 'lld',
+    topic: 'Concurrency & Async',
     title: 'Async Concurrency Task Pool',
     subtitle: 'Giới hạn số lượng tác vụ bất đồng bộ chạy song song (p-limit / Worker Pool)',
     difficulty: 'Hard',
@@ -735,8 +738,9 @@ class LRUCache {
   },
   {
     id: 'pubsub-event-bus',
-    number: 10,
+    number: 34,
     track: 'lld',
+    topic: 'Design Patterns',
     title: 'Production Pub-Sub Event Bus',
     subtitle: 'Kiến trúc Observer/Mediator hỗ trợ `once`, Closure Unsubscribe & Snapshot Iteration',
     difficulty: 'Medium',
