@@ -1,0 +1,379 @@
+import React, { useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  BookOpen,
+  Building2,
+  CheckCircle2,
+  Compass,
+  Cpu,
+  Eye,
+  EyeOff,
+  Lock,
+  Microscope,
+  Radar,
+  Server,
+  Shield,
+  Sparkles,
+  Unlock,
+} from 'lucide-react';
+import type { CodingProblem } from '../types';
+import { CodeXRayViewer } from './CodeXRayViewer';
+import { HandCodeEditor } from './HandCodeEditor';
+import { RichText } from './RichText';
+
+interface CodingWorkspaceProps {
+  problem: CodingProblem;
+  isSolved: boolean;
+  onSolved: (problemId: string) => void;
+  onBack: () => void;
+}
+
+type LeftTab = 'problem' | 'xray' | 'architecture';
+
+export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
+  problem,
+  isSolved,
+  onSolved,
+  onBack,
+}) => {
+  const [activeTab, setActiveTab] = useState<LeftTab>('problem');
+  const [strictMode, setStrictMode] = useState(false);
+  const [hintsUnlocked, setHintsUnlocked] = useState(true);
+  const [codeByProblem, setCodeByProblem] = useState<Record<string, string>>({});
+
+  const currentCode = codeByProblem[problem.id] ?? problem.starterCode;
+
+  useEffect(() => {
+    setActiveTab('problem');
+    setHintsUnlocked(!strictMode);
+  }, [problem.id]);
+
+  const handleToggleStrict = () => {
+    const next = !strictMode;
+    setStrictMode(next);
+    setHintsUnlocked(!next);
+    if (next && activeTab === 'xray') {
+      setActiveTab('problem');
+    }
+  };
+
+  const handleUpdateCode = (next: string) => {
+    setCodeByProblem((prev) => ({ ...prev, [problem.id]: next }));
+  };
+
+  const handleCopySolution = (solution: string) => {
+    handleUpdateCode(solution);
+  };
+
+  return (
+    <div className="workspace-shell">
+      {/* Top Subheader */}
+      <div className="workspace-topbar">
+        <div className="workspace-topbar-left">
+          <button type="button" className="btn-back" onClick={onBack}>
+            <ArrowLeft size={15} />
+            Kho bài tập
+          </button>
+          <div className="workspace-title-group">
+            <span className="problem-num">#{problem.number}</span>
+            <h2>{problem.title}</h2>
+            <span className={`diff-badge diff-${problem.difficulty.toLowerCase()}`}>
+              {problem.difficulty}
+            </span>
+            <span className={`track-badge track-${problem.track}`}>
+              {problem.track === 'dsa' ? 'DSA Code Tay' : 'Kiến trúc LLD'}
+            </span>
+            {isSolved && (
+              <span className="solved-pill">
+                <CheckCircle2 size={13} /> Đã vượt qua
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="workspace-topbar-right">
+          <button
+            type="button"
+            className={`mode-toggle-btn ${strictMode ? 'is-strict' : ''}`}
+            onClick={handleToggleStrict}
+            title="Chế độ Phỏng vấn Thực chiến sẽ ẩn gợi ý dạng bài & cảnh báo dán code AI"
+          >
+            <Shield size={14} />
+            {strictMode ? 'Đang bật: Phỏng vấn Thực chiến (No-AI)' : 'Chế độ Học & Soi X-Ray'}
+          </button>
+        </div>
+      </div>
+
+      {/* Main Split Workspace */}
+      <div className="coding-split">
+        {/* LEFT PANE: Problem / X-Ray / Architecture */}
+        <div className="left-pane">
+          <div className="pane-tabs">
+            <button
+              type="button"
+              className={activeTab === 'problem' ? 'is-active' : ''}
+              onClick={() => setActiveTab('problem')}
+            >
+              <BookOpen size={14} />
+              Đề bài &amp; Nhận diện dạng
+            </button>
+
+            <button
+              type="button"
+              className={activeTab === 'xray' ? 'is-active' : ''}
+              onClick={() => setActiveTab('xray')}
+            >
+              <Microscope size={14} />
+              Giải phẫu Code (X-Ray)
+              <span className="tab-count">{problem.xrayAnnotations.length}</span>
+            </button>
+
+            <button
+              type="button"
+              className={activeTab === 'architecture' ? 'is-active' : ''}
+              onClick={() => setActiveTab('architecture')}
+            >
+              <Server size={14} />
+              Hệ thống Thực tế &amp; Follow-up
+            </button>
+          </div>
+
+          <div className="pane-scroll">
+            {activeTab === 'problem' && (
+              <div className="problem-content">
+                <p className="problem-subtitle">{problem.subtitle}</p>
+
+                {/* Companies & Complexity strip */}
+                <div className="meta-strip">
+                  <div className="meta-chip">
+                    <Cpu size={13} />
+                    <span>Time: <strong>{problem.timeComplexity}</strong></span>
+                  </div>
+                  <div className="meta-chip">
+                    <span>Space: <strong>{problem.spaceComplexity}</strong></span>
+                  </div>
+                  <div className="meta-chip">
+                    <Building2 size={13} />
+                    <span>{problem.companies.join(' • ')}</span>
+                  </div>
+                </div>
+
+                {/* Problem Statement */}
+                <div className="section-card">
+                  <h3>Mô tả bài toán</h3>
+                  {problem.description.split('\n\n').map((para, idx) => (
+                    <p key={idx} className="prose-para">
+                      <RichText text={para} />
+                    </p>
+                  ))}
+                </div>
+
+                {/* Examples */}
+                <div className="section-card">
+                  <h3>Ví dụ minh họa</h3>
+                  <div className="examples-stack">
+                    {problem.examples.map((ex, i) => (
+                      <div key={i} className="example-box">
+                        <div>
+                          <span className="ex-label">Input:</span> <code>{ex.input}</code>
+                        </div>
+                        <div>
+                          <span className="ex-label">Output:</span> <code className="text-emerald">{ex.output}</code>
+                        </div>
+                        <div className="ex-explain">{ex.explanation}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Constraints */}
+                <div className="section-card">
+                  <h3>Ràng buộc &amp; Yêu cầu phỏng vấn</h3>
+                  <ul className="bullet-list">
+                    {problem.constraints.map((c, i) => (
+                      <li key={i}>{c}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Pattern Recognition Radar */}
+                <div className="section-card pattern-radar-card">
+                  <div className="card-head-between">
+                    <div className="title-with-icon">
+                      <Radar size={16} className="text-cyan" />
+                      <h3>Radar Nhận diện Dạng bài &amp; Phương pháp</h3>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn-ghost-sm"
+                      onClick={() => setHintsUnlocked((v) => !v)}
+                    >
+                      {hintsUnlocked ? (
+                        <>
+                          <EyeOff size={13} /> Ẩn để tự suy luận
+                        </>
+                      ) : (
+                        <>
+                          <Eye size={13} /> Mở Radar gợi ý
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {!hintsUnlocked ? (
+                    <div className="locked-hint-box">
+                      <Lock size={16} />
+                      <span>
+                        Đang ẩn Dạng bài &amp; Tín hiệu nhận diện (Strict Interview Mode). Hãy tự đọc ràng buộc, đoán cấu trúc dữ liệu trước khi bấm <strong>Mở Radar gợi ý</strong>.
+                      </span>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="pattern-summary-banner">
+                        <div>
+                          <div className="ps-label">DẠNG BÀI CHÍNH (PATTERN)</div>
+                          <div className="ps-value">{problem.primaryPattern}</div>
+                        </div>
+                        <div className="tech-tag-wrap">
+                          {problem.techniques.map((t) => (
+                            <span key={t} className="tech-pill">
+                              {t}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="signals-list">
+                        {problem.signals.map((sig, i) => (
+                          <div key={i} className="signal-item">
+                            <div className="signal-trigger">
+                              <span className="signal-k">Dấu hiệu đề bài:</span> <RichText text={sig.trigger} />
+                            </div>
+                            <div className="signal-meaning"><RichText text={sig.meaning} /></div>
+                            <div className="signal-arrow">
+                              <Compass size={13} />
+                              <span>Áp dụng ngay: <strong><RichText text={sig.leadsTo} /></strong></span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Thinking Progression */}
+                      <div className="progression-wrap">
+                        <h4>Lộ trình tư duy trước mặt Interviewer (Naive → Optimal)</h4>
+                        <div className="progression-list">
+                          {problem.thinkingProgression.map((step, idx) => (
+                            <div
+                              key={idx}
+                              className={`prog-step ${step.isOptimal ? 'is-optimal' : ''}`}
+                            >
+                              <div className="prog-head">
+                                <strong>{step.stage}</strong>
+                                <div className="prog-badges">
+                                  <span>Time: {step.timeComplexity}</span>
+                                  <span>Space: {step.spaceComplexity}</span>
+                                </div>
+                              </div>
+                              <p className="prog-approach">{step.approach}</p>
+                              <p className="prog-note">{step.bottleneckOrWin}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        className="btn-cta-xray"
+                        onClick={() => setActiveTab('xray')}
+                      >
+                        <Microscope size={15} />
+                        Mở Giải phẫu Code X-Ray (Xem từng dòng dùng gì)
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'xray' && (
+              <>
+                {strictMode && !hintsUnlocked ? (
+                  <div className="strict-lock-screen">
+                    <Lock size={34} className="text-amber" />
+                    <h3>Giải phẫu Code đang tạm khóa</h3>
+                    <p>
+                      Bạn đang ở <strong>Chế độ Phỏng vấn Thực chiến</strong>. Hãy thử tự code tay ở khung bên phải trước, hoặc bấm mở khóa để học sâu từng dòng code chuẩn.
+                    </p>
+                    <button
+                      type="button"
+                      className="btn-run-primary"
+                      onClick={() => setHintsUnlocked(true)}
+                    >
+                      <Unlock size={14} />
+                      Mở khóa Giải phẫu Code X-Ray
+                    </button>
+                  </div>
+                ) : (
+                  <CodeXRayViewer
+                    code={problem.referenceSolution}
+                    annotations={problem.xrayAnnotations}
+                    primaryPattern={problem.primaryPattern}
+                    onCopyToEditor={handleCopySolution}
+                  />
+                )}
+              </>
+            )}
+
+            {activeTab === 'architecture' && (
+              <div className="arch-tab-content">
+                <div className="section-card">
+                  <div className="title-with-icon">
+                    <Sparkles size={16} className="text-emerald" />
+                    <h3>Bối cảnh thực tế trong Kỹ thuật Phần mềm</h3>
+                  </div>
+                  <p className="prose-para"><RichText text={problem.realContext} /></p>
+                </div>
+
+                <div className="section-card">
+                  <h3>Hệ thống Big Tech đang dùng thuật toán / kiến trúc này ở đâu?</h3>
+                  <div className="rw-grid">
+                    {problem.realWorldMappings.map((rw, idx) => (
+                      <div key={idx} className="rw-card">
+                        <div className="rw-sys">{rw.system}</div>
+                        <div className="rw-where">{rw.whereUsed}</div>
+                        <p><RichText text={rw.detail} /></p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="section-card">
+                  <h3>Câu hỏi Follow-up vòng Senior / Staff</h3>
+                  <div className="followup-list">
+                    {problem.followUps.map((f, idx) => (
+                      <div key={idx} className="followup-item">
+                        <div className="fu-q">Q{idx + 1}: <RichText text={f.question} /></div>
+                        <div className="fu-a">
+                          <strong>Hướng trả lời ăn điểm:</strong> <RichText text={f.direction} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* RIGHT PANE: Hand-Code Editor & Runner */}
+        <HandCodeEditor
+          problem={problem}
+          code={currentCode}
+          onChangeCode={handleUpdateCode}
+          strictMode={strictMode}
+          onSolved={onSolved}
+        />
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,563 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Activity,
+  AlertTriangle,
+  ArrowLeft,
+  Building2,
+  Calculator,
+  CheckCircle2,
+  Cpu,
+  Database,
+  HelpCircle,
+  Layers,
+  Microscope,
+  Radar,
+  Scale,
+  Server,
+  ShieldCheck,
+  Wrench,
+  XCircle,
+} from 'lucide-react';
+import type { ArchitectureNode, SystemDesignProblem } from '../types';
+import { RichText } from './RichText';
+
+interface SystemDesignWorkspaceProps {
+  problem: SystemDesignProblem;
+  isSolved: boolean;
+  onSolved: (problemId: string) => void;
+  onBack: () => void;
+}
+
+export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
+  problem,
+  isSolved,
+  onSolved,
+  onBack,
+}) => {
+  const [selectedNodeId, setSelectedNodeId] = useState<string>(problem.nodes[0]?.id ?? '');
+  const [activeSubTab, setActiveSubTab] = useState<'blueprint' | 'capacity' | 'scenarios'>('blueprint');
+
+  // Capacity calculator interactive sliders
+  const [dauM, setDauM] = useState(problem.capacity.dauMillions);
+  const [writesPerUser, setWritesPerUser] = useState(problem.capacity.writesPerUserPerDay);
+  const [rwRatio, setRwRatio] = useState(problem.capacity.readWriteRatio);
+  const [payloadBytes, setPayloadBytes] = useState(problem.capacity.payloadBytes);
+
+  // Interactive scenario answers
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    setSelectedNodeId(problem.nodes[0]?.id ?? '');
+    setActiveSubTab('blueprint');
+    setDauM(problem.capacity.dauMillions);
+    setWritesPerUser(problem.capacity.writesPerUserPerDay);
+    setRwRatio(problem.capacity.readWriteRatio);
+    setPayloadBytes(problem.capacity.payloadBytes);
+    setAnswers({});
+  }, [problem.id]);
+
+  const activeNode: ArchitectureNode | undefined =
+    problem.nodes.find((n) => n.id === selectedNodeId) ?? problem.nodes[0];
+
+  // Live capacity math
+  const dailyWrites = dauM * 1_000_000 * writesPerUser;
+  const avgWriteQps = dailyWrites / 86400;
+  const avgReadQps = avgWriteQps * rwRatio;
+  const peakReadQps = avgReadQps * 3;
+  const writeBandwidthMBs = (avgWriteQps * payloadBytes) / (1024 * 1024);
+  const readBandwidthMBs = (avgReadQps * payloadBytes) / (1024 * 1024);
+  const storage5YrTB =
+    (dailyWrites * 365 * problem.capacity.retentionYears * payloadBytes) /
+    1_000_000_000_000;
+
+  const formatNum = (n: number) => {
+    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
+    if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+    return n.toFixed(1);
+  };
+
+  const allScenariosCorrect =
+    problem.scenarios.length > 0 &&
+    problem.scenarios.every((sc) => {
+      const picked = answers[sc.id];
+      return sc.options.find((o) => o.id === picked)?.isBest;
+    });
+
+  return (
+    <div className="workspace-shell">
+      {/* Topbar */}
+      <div className="workspace-topbar">
+        <div className="workspace-topbar-left">
+          <button type="button" className="btn-back" onClick={onBack}>
+            <ArrowLeft size={15} />
+            Kho bài tập
+          </button>
+          <div className="workspace-title-group">
+            <span className="problem-num">#{problem.number}</span>
+            <h2>{problem.title}</h2>
+            <span className={`diff-badge diff-${problem.difficulty.toLowerCase()}`}>
+              {problem.difficulty}
+            </span>
+            <span className="track-badge track-system-design">System Design HLD</span>
+            {isSolved && (
+              <span className="solved-pill">
+                <CheckCircle2 size={13} /> Đã làm chủ
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="workspace-topbar-right">
+          <button
+            type="button"
+            className="btn-run-primary"
+            onClick={() => onSolved(problem.id)}
+          >
+            <CheckCircle2 size={14} />
+            {isSolved ? 'Đã đánh dấu hoàn thành' : 'Hoàn thành bài System Design'}
+          </button>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="sd-layout">
+        {/* Left column: Requirements & Pattern Signals */}
+        <div className="sd-left-col">
+          <div className="sd-scale-banner">
+            <Activity size={15} className="text-cyan" />
+            <span>{problem.scaleTarget}</span>
+          </div>
+
+          <div className="section-card">
+            <h3>Bài toán Kiến trúc Hệ thống</h3>
+            <p className="prose-para"><RichText text={problem.description} /></p>
+            <div className="meta-strip" style={{ marginTop: 12 }}>
+              <div className="meta-chip">
+                <Building2 size={13} />
+                <span>{problem.companies.join(' • ')}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="section-card">
+            <h3>Yêu cầu Chức năng &amp; Phi chức năng</h3>
+            <div className="req-group">
+              <div className="req-label">Functional Requirements</div>
+              <ul className="bullet-list">
+                {problem.functionalReqs.map((r, i) => (
+                  <li key={i}><RichText text={r} /></li>
+                ))}
+              </ul>
+            </div>
+            <div className="req-group">
+              <div className="req-label">Non-Functional Requirements (Scale / SLA)</div>
+              <ul className="bullet-list">
+                {problem.nonFunctionalReqs.map((r, i) => (
+                  <li key={i}><RichText text={r} /></li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="section-card">
+            <div className="title-with-icon">
+              <Radar size={16} className="text-cyan" />
+              <h3>Tín hiệu chọn Kiến trúc (Tại sao thiết kế như vậy?)</h3>
+            </div>
+            <div className="signals-list" style={{ marginTop: 12 }}>
+              {problem.signals.map((sig, i) => (
+                <div key={i} className="signal-item">
+                  <div className="signal-trigger">{sig.trigger}</div>
+                  <div className="signal-meaning">{sig.meaning}</div>
+                  <div className="signal-arrow">
+                    <Server size={13} />
+                    <span>Giải pháp: <strong>{sig.leadsTo}</strong></span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="section-card">
+            <h3>Checklist ăn điểm Senior Deep-Dive</h3>
+            <div className="checklist-stack">
+              {problem.deepDiveChecklist.map((item, idx) => (
+                <div key={idx} className="check-item">
+                  <div className="check-head">
+                    <strong>{item.topic}</strong>
+                    <span className="tech-pill">{item.pattern}</span>
+                  </div>
+                  <p>{item.whatToMention}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Right column: Interactive Diagram X-Ray + Capacity + Scenarios */}
+        <div className="sd-right-col">
+          <div className="pane-tabs">
+            <button
+              type="button"
+              className={activeSubTab === 'blueprint' ? 'is-active' : ''}
+              onClick={() => setActiveSubTab('blueprint')}
+            >
+              <Microscope size={14} />
+              Sơ đồ Kiến trúc X-Ray ({problem.nodes.length} thành phần)
+            </button>
+            <button
+              type="button"
+              className={activeSubTab === 'capacity' ? 'is-active' : ''}
+              onClick={() => setActiveSubTab('capacity')}
+            >
+              <Calculator size={14} />
+              Ước lượng Tải (Back-of-the-Envelope)
+            </button>
+            <button
+              type="button"
+              className={activeSubTab === 'scenarios' ? 'is-active' : ''}
+              onClick={() => setActiveSubTab('scenarios')}
+            >
+              <HelpCircle size={14} />
+              Thử thách Trade-off ({problem.scenarios.length})
+            </button>
+          </div>
+
+          <div className="sd-right-scroll">
+            {activeSubTab === 'blueprint' && (
+              <div className="sd-blueprint-wrap">
+                <div className="sd-diagram-hint">
+                  Bấm vào bất kỳ thành phần nào trên sơ đồ để soi chi tiết: <strong>Dùng gì? Phương pháp nào áp dụng? Cấu trúc dữ liệu bên trong? Trade-offs?</strong>
+                </div>
+
+                {/* Interactive Architecture Canvas */}
+                <div className="arch-canvas">
+                  <svg className="arch-edges-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                    <defs>
+                      <marker
+                        id="arrow-solid"
+                        viewBox="0 0 10 10"
+                        refX="8"
+                        refY="5"
+                        markerWidth="4.5"
+                        markerHeight="4.5"
+                        orient="auto-start-reverse"
+                      >
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+                      </marker>
+                      <marker
+                        id="arrow-async"
+                        viewBox="0 0 10 10"
+                        refX="8"
+                        refY="5"
+                        markerWidth="4.5"
+                        markerHeight="4.5"
+                        orient="auto-start-reverse"
+                      >
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" />
+                      </marker>
+                    </defs>
+                    {problem.edges.map((edge, idx) => {
+                      const fromNode = problem.nodes.find((n) => n.id === edge.from);
+                      const toNode = problem.nodes.find((n) => n.id === edge.to);
+                      if (!fromNode || !toNode) return null;
+                      const isConnected =
+                        activeNode?.id === fromNode.id || activeNode?.id === toNode.id;
+
+                      return (
+                        <g key={idx}>
+                          <line
+                            x1={fromNode.x}
+                            y1={fromNode.y}
+                            x2={toNode.x}
+                            y2={toNode.y}
+                            stroke={
+                              edge.async
+                                ? '#f59e0b'
+                                : isConnected
+                                ? '#22d3ee'
+                                : '#334155'
+                            }
+                            strokeWidth={isConnected ? '0.65' : '0.45'}
+                            strokeDasharray={edge.async ? '1.6 1.2' : undefined}
+                            markerEnd={edge.async ? 'url(#arrow-async)' : 'url(#arrow-solid)'}
+                          />
+                        </g>
+                      );
+                    })}
+                  </svg>
+
+                  {/* Edge Labels */}
+                  {problem.edges.map((edge, idx) => {
+                    const fromNode = problem.nodes.find((n) => n.id === edge.from);
+                    const toNode = problem.nodes.find((n) => n.id === edge.to);
+                    if (!fromNode || !toNode) return null;
+                    const mx = (fromNode.x + toNode.x) / 2;
+                    const my = (fromNode.y + toNode.y) / 2;
+                    return (
+                      <div
+                        key={`lbl-${idx}`}
+                        className={`arch-edge-label ${edge.async ? 'is-async' : ''}`}
+                        style={{ left: `${mx}%`, top: `${my}%` }}
+                      >
+                        {edge.label}
+                      </div>
+                    );
+                  })}
+
+                  {/* Nodes */}
+                  {problem.nodes.map((node) => {
+                    const isSelected = node.id === activeNode?.id;
+                    return (
+                      <button
+                        key={node.id}
+                        type="button"
+                        onClick={() => setSelectedNodeId(node.id)}
+                        className={`arch-node xray-${node.color} ${isSelected ? 'is-selected' : ''}`}
+                        style={{ left: `${node.x}%`, top: `${node.y}%` }}
+                      >
+                        <span className="arch-node-tier">{node.tier.toUpperCase()}</span>
+                        <span className="arch-node-title">{node.label}</span>
+                        <span className="arch-node-sub">{node.shortRole}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Selected Component X-Ray Inspector */}
+                {activeNode && (
+                  <div className={`xray-inspector xray-${activeNode.color}`}>
+                    <div className="xray-inspector-head">
+                      <div className="xray-inspector-title-row">
+                        <span className={`xray-badge-solid xray-${activeNode.color}`}>
+                          {activeNode.tier.toUpperCase()}
+                        </span>
+                        <h4>
+                          {activeNode.label} — <span className="muted-inline">{activeNode.shortRole}</span>
+                        </h4>
+                      </div>
+                    </div>
+
+                    <div className="xray-grid">
+                      <div className="xray-cell">
+                        <div className="xray-cell-label">
+                          <Wrench size={14} /> Chỗ này dùng công nghệ gì?
+                        </div>
+                        <p><RichText text={activeNode.whatIsUsed} /></p>
+                      </div>
+
+                      <div className="xray-cell">
+                        <div className="xray-cell-label">
+                          <Layers size={14} /> Phương pháp &amp; Pattern áp dụng
+                        </div>
+                        <p><RichText text={activeNode.methodApplied} /></p>
+                      </div>
+
+                      <div className="xray-cell">
+                        <div className="xray-cell-label">
+                          <Database size={14} /> Cấu trúc dữ liệu bên trong (Under the Hood)
+                        </div>
+                        <p><RichText text={activeNode.dataStructureInside} /></p>
+                      </div>
+
+                      <div className="xray-cell">
+                        <div className="xray-cell-label">
+                          <Cpu size={14} /> Tại sao bắt buộc có thành phần này?
+                        </div>
+                        <p><RichText text={activeNode.whyHere} /></p>
+                      </div>
+
+                      <div className="xray-cell">
+                        <div className="xray-cell-label">
+                          <Scale size={14} /> Đánh đổi (Engineering Trade-offs)
+                        </div>
+                        <p><RichText text={activeNode.tradeOffs} /></p>
+                      </div>
+
+                      <div className="xray-cell xray-cell-pitfall">
+                        <div className="xray-cell-label">
+                          <ShieldCheck size={14} /> Khi thành phần này chết (Failure Mitigation)
+                        </div>
+                        <p><RichText text={activeNode.failureMitigation} /></p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeSubTab === 'capacity' && (
+              <div className="capacity-wrap">
+                <div className="section-card">
+                  <h3>Mô phỏng Back-of-the-Envelope Estimation (Đổi thông số để xem hệ thống chịu tải)</h3>
+                  <p className="prose-para">{problem.capacity.notes}</p>
+
+                  <div className="slider-grid">
+                    <label className="slider-item">
+                      <div className="slider-top">
+                        <span>DAU (Triệu người dùng/ngày)</span>
+                        <strong>{dauM}M</strong>
+                      </div>
+                      <input
+                        type="range"
+                        min={1}
+                        max={500}
+                        value={dauM}
+                        onChange={(e) => setDauM(Number(e.target.value))}
+                      />
+                    </label>
+
+                    <label className="slider-item">
+                      <div className="slider-top">
+                        <span>Số lần Ghi / User / Ngày</span>
+                        <strong>{writesPerUser}</strong>
+                      </div>
+                      <input
+                        type="range"
+                        min={1}
+                        max={100}
+                        value={writesPerUser}
+                        onChange={(e) => setWritesPerUser(Number(e.target.value))}
+                      />
+                    </label>
+
+                    <label className="slider-item">
+                      <div className="slider-top">
+                        <span>Tỷ lệ Đọc : Ghi (Read:Write Ratio)</span>
+                        <strong>{rwRatio}:1</strong>
+                      </div>
+                      <input
+                        type="range"
+                        min={1}
+                        max={200}
+                        value={rwRatio}
+                        onChange={(e) => setRwRatio(Number(e.target.value))}
+                      />
+                    </label>
+
+                    <label className="slider-item">
+                      <div className="slider-top">
+                        <span>Kích thước 1 bản ghi (Bytes)</span>
+                        <strong>{payloadBytes} B</strong>
+                      </div>
+                      <input
+                        type="range"
+                        min={64}
+                        max={4096}
+                        step={64}
+                        value={payloadBytes}
+                        onChange={(e) => setPayloadBytes(Number(e.target.value))}
+                      />
+                    </label>
+                  </div>
+
+                  <div className="kpi-grid">
+                    <div className="kpi-card">
+                      <div className="kpi-label">Write QPS (Trung bình)</div>
+                      <div className="kpi-value text-cyan">{formatNum(avgWriteQps)} req/s</div>
+                      <div className="kpi-sub">Peak (3x): {formatNum(avgWriteQps * 3)} req/s</div>
+                    </div>
+
+                    <div className="kpi-card">
+                      <div className="kpi-label">Read QPS (Trung bình)</div>
+                      <div className="kpi-value text-emerald">{formatNum(avgReadQps)} req/s</div>
+                      <div className="kpi-sub">Peak (3x): {formatNum(peakReadQps)} req/s</div>
+                    </div>
+
+                    <div className="kpi-card">
+                      <div className="kpi-label">Băng thông Đọc / Ghi</div>
+                      <div className="kpi-value text-amber">{readBandwidthMBs.toFixed(1)} MB/s</div>
+                      <div className="kpi-sub">Write Ingress: {writeBandwidthMBs.toFixed(2)} MB/s</div>
+                    </div>
+
+                    <div className="kpi-card">
+                      <div className="kpi-label">Lưu trữ {problem.capacity.retentionYears} năm (Raw)</div>
+                      <div className="kpi-value text-violet">{storage5YrTB.toFixed(2)} TB</div>
+                      <div className="kpi-sub">Với Replication x3: {(storage5YrTB * 3).toFixed(2)} TB</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeSubTab === 'scenarios' && (
+              <div className="scenarios-wrap">
+                {problem.scenarios.map((sc, sIdx) => {
+                  const chosenId = answers[sc.id];
+                  return (
+                    <div key={sc.id} className="section-card scenario-card">
+                      <div className="scenario-ctx">
+                        <AlertTriangle size={14} className="text-amber" />
+                        <span>{sc.context}</span>
+                      </div>
+                      <h4>
+                        Tình huống #{sIdx + 1}: <RichText text={sc.question} />
+                      </h4>
+
+                      <div className="scenario-options">
+                        {sc.options.map((opt) => {
+                          const isPicked = chosenId === opt.id;
+                          const showState = Boolean(chosenId);
+                          let cls = 'scenario-opt';
+                          if (isPicked) {
+                            cls += opt.isBest ? ' is-correct' : ' is-wrong';
+                          } else if (showState && opt.isBest) {
+                            cls += ' is-best-reveal';
+                          }
+
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              className={cls}
+                              onClick={() =>
+                                setAnswers((prev) => ({ ...prev, [sc.id]: opt.id }))
+                              }
+                            >
+                              <div className="opt-top">
+                                <span className="opt-letter">{opt.id.toUpperCase()}</span>
+                                <span className="opt-label"><RichText text={opt.label} /></span>
+                              </div>
+                              {isPicked && (
+                                <div className="opt-critique">
+                                  {opt.isBest ? (
+                                    <CheckCircle2 size={14} className="text-emerald" />
+                                  ) : (
+                                    <XCircle size={14} className="text-rose" />
+                                  )}
+                                  <span><RichText text={opt.critique} /></span>
+                                </div>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {allScenariosCorrect && (
+                  <div className="sd-complete-banner">
+                    <CheckCircle2 size={18} className="text-emerald" />
+                    <span>
+                      Tuyệt vời! Bạn đã xử lý chính xác toàn bộ tình huống Trade-off của bài System Design này.
+                    </span>
+                    {!isSolved && (
+                      <button
+                        type="button"
+                        className="btn-run-primary"
+                        onClick={() => onSolved(problem.id)}
+                      >
+                        Lưu hoàn thành
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
