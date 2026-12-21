@@ -89,6 +89,8 @@ export interface LabMission {
   hint: string;
   initialNodes: LabNode[];
   initialEdges: LabEdge[];
+  solutionNodes: LabNode[];
+  solutionEdges: LabEdge[];
 }
 
 export interface ComponentCatalogItem {
@@ -238,6 +240,19 @@ export const LAB_MISSIONS: LabMission[] = [
       { id: 'e1', from: 'n-users', to: 'n-app' },
       { id: 'e2', from: 'n-app', to: 'n-db' },
     ],
+    solutionNodes: [
+      { id: 's1-u', type: 'users', label: '10K Users', x: 80, y: 210, replicas: 1, capacityPerUnit: 999999, baseLatencyMs: 8, costPerUnitUsd: 0 },
+      { id: 's1-lb', type: 'lb', label: 'L7 Load Balancer', x: 255, y: 210, replicas: 1, capacityPerUnit: 120000, baseLatencyMs: 4, costPerUnitUsd: 120, lbAlgorithm: 'least-conn' },
+      { id: 's1-app', type: 'app', label: 'App Server', x: 430, y: 210, replicas: 4, capacityPerUnit: 3500, baseLatencyMs: 18, costPerUnitUsd: 90 },
+      { id: 's1-cache', type: 'cache', label: 'Redis Cache', x: 605, y: 210, replicas: 1, capacityPerUnit: 65000, baseLatencyMs: 2, costPerUnitUsd: 160, cacheHitRate: 0.85 },
+      { id: 's1-db', type: 'db', label: 'Primary SQL DB', x: 775, y: 210, replicas: 1, capacityPerUnit: 4000, baseLatencyMs: 24, costPerUnitUsd: 260 },
+    ],
+    solutionEdges: [
+      { id: 'se1-1', from: 's1-u', to: 's1-lb' },
+      { id: 'se1-2', from: 's1-lb', to: 's1-app' },
+      { id: 'se1-3', from: 's1-app', to: 's1-cache' },
+      { id: 'se1-4', from: 's1-cache', to: 's1-db' },
+    ],
   },
   {
     id: 'mission-35k-cache',
@@ -261,6 +276,21 @@ export const LAB_MISSIONS: LabMission[] = [
       { id: 'e1', from: 'n-users', to: 'n-lb' },
       { id: 'e2', from: 'n-lb', to: 'n-app' },
       { id: 'e3', from: 'n-app', to: 'n-db' },
+    ],
+    solutionNodes: [
+      { id: 's2-u', type: 'users', label: '35K Readers', x: 75, y: 210, replicas: 1, capacityPerUnit: 999999, baseLatencyMs: 8, costPerUnitUsd: 0 },
+      { id: 's2-cdn', type: 'cdn', label: 'CDN Edge Cache', x: 220, y: 210, replicas: 1, capacityPerUnit: 180000, baseLatencyMs: 6, costPerUnitUsd: 180, cacheHitRate: 0.65 },
+      { id: 's2-lb', type: 'lb', label: 'L7 Load Balancer', x: 365, y: 210, replicas: 1, capacityPerUnit: 120000, baseLatencyMs: 4, costPerUnitUsd: 120, lbAlgorithm: 'least-conn' },
+      { id: 's2-app', type: 'app', label: 'App Fleet', x: 510, y: 210, replicas: 8, capacityPerUnit: 3500, baseLatencyMs: 18, costPerUnitUsd: 90 },
+      { id: 's2-cache', type: 'cache', label: 'Redis Cache', x: 655, y: 210, replicas: 1, capacityPerUnit: 65000, baseLatencyMs: 2, costPerUnitUsd: 160, cacheHitRate: 0.88 },
+      { id: 's2-db', type: 'shard-db', label: 'Read Replicas DB', x: 785, y: 210, replicas: 1, capacityPerUnit: 12000, baseLatencyMs: 14, costPerUnitUsd: 220 },
+    ],
+    solutionEdges: [
+      { id: 'se2-1', from: 's2-u', to: 's2-cdn' },
+      { id: 'se2-2', from: 's2-cdn', to: 's2-lb' },
+      { id: 'se2-3', from: 's2-lb', to: 's2-app' },
+      { id: 'se2-4', from: 's2-app', to: 's2-cache' },
+      { id: 'se2-5', from: 's2-cache', to: 's2-db' },
     ],
   },
   {
@@ -286,6 +316,22 @@ export const LAB_MISSIONS: LabMission[] = [
       { id: 'e2', from: 'n-lb', to: 'n-app' },
       { id: 'e3', from: 'n-app', to: 'n-db' },
     ],
+    solutionNodes: [
+      { id: 's3-u', type: 'users', label: '60K Buyers', x: 75, y: 220, replicas: 1, capacityPerUnit: 999999, baseLatencyMs: 8, costPerUnitUsd: 0 },
+      { id: 's3-lb', type: 'lb', label: 'L7 Load Balancer', x: 240, y: 220, replicas: 2, capacityPerUnit: 120000, baseLatencyMs: 4, costPerUnitUsd: 120, lbAlgorithm: 'least-conn' },
+      { id: 's3-app1', type: 'app', label: 'Order API Cluster A', x: 430, y: 135, replicas: 12, capacityPerUnit: 3500, baseLatencyMs: 18, costPerUnitUsd: 90 },
+      { id: 's3-app2', type: 'app', label: 'Order API Cluster B', x: 430, y: 305, replicas: 12, capacityPerUnit: 3500, baseLatencyMs: 18, costPerUnitUsd: 90 },
+      { id: 's3-q', type: 'queue', label: 'Kafka Async Queue', x: 615, y: 220, replicas: 1, capacityPerUnit: 100000, baseLatencyMs: 10, costPerUnitUsd: 150, smoothingFactor: 0.78 },
+      { id: 's3-db', type: 'shard-db', label: 'Sharded Order DB', x: 775, y: 220, replicas: 3, capacityPerUnit: 12000, baseLatencyMs: 14, costPerUnitUsd: 220 },
+    ],
+    solutionEdges: [
+      { id: 'se3-1', from: 's3-u', to: 's3-lb' },
+      { id: 'se3-2', from: 's3-lb', to: 's3-app1' },
+      { id: 'se3-3', from: 's3-lb', to: 's3-app2' },
+      { id: 'se3-4', from: 's3-app1', to: 's3-q' },
+      { id: 'se3-5', from: 's3-app2', to: 's3-q' },
+      { id: 'se3-6', from: 's3-q', to: 's3-db' },
+    ],
   },
   {
     id: 'mission-ddos-bot',
@@ -310,6 +356,21 @@ export const LAB_MISSIONS: LabMission[] = [
       { id: 'e2', from: 'n-lb', to: 'n-app' },
       { id: 'e3', from: 'n-app', to: 'n-db' },
     ],
+    solutionNodes: [
+      { id: 's4-u', type: 'users', label: '100K (75% Bot)', x: 75, y: 210, replicas: 1, capacityPerUnit: 999999, baseLatencyMs: 8, costPerUnitUsd: 0 },
+      { id: 's4-waf', type: 'waf', label: 'WAF / Rate Limiter', x: 220, y: 210, replicas: 1, capacityPerUnit: 150000, baseLatencyMs: 3, costPerUnitUsd: 140, blockBotPct: 0.96, rateLimitCap: 45000 },
+      { id: 's4-lb', type: 'lb', label: 'L7 Load Balancer', x: 365, y: 210, replicas: 1, capacityPerUnit: 120000, baseLatencyMs: 4, costPerUnitUsd: 120, lbAlgorithm: 'least-conn' },
+      { id: 's4-app', type: 'app', label: 'App Fleet', x: 510, y: 210, replicas: 9, capacityPerUnit: 3500, baseLatencyMs: 18, costPerUnitUsd: 90 },
+      { id: 's4-cache', type: 'cache', label: 'Redis Cache', x: 655, y: 210, replicas: 1, capacityPerUnit: 65000, baseLatencyMs: 2, costPerUnitUsd: 160, cacheHitRate: 0.85 },
+      { id: 's4-db', type: 'shard-db', label: 'Sharded DB', x: 785, y: 210, replicas: 1, capacityPerUnit: 12000, baseLatencyMs: 14, costPerUnitUsd: 220 },
+    ],
+    solutionEdges: [
+      { id: 'se4-1', from: 's4-u', to: 's4-waf' },
+      { id: 'se4-2', from: 's4-waf', to: 's4-lb' },
+      { id: 'se4-3', from: 's4-lb', to: 's4-app' },
+      { id: 'se4-4', from: 's4-app', to: 's4-cache' },
+      { id: 'se4-5', from: 's4-cache', to: 's4-db' },
+    ],
   },
   {
     id: 'mission-ai-gpu',
@@ -331,6 +392,17 @@ export const LAB_MISSIONS: LabMission[] = [
     initialEdges: [
       { id: 'e1', from: 'n-users', to: 'n-lb' },
       { id: 'e2', from: 'n-lb', to: 'n-gpu' },
+    ],
+    solutionNodes: [
+      { id: 's5-u', type: 'users', label: '15K AI Prompts', x: 90, y: 210, replicas: 1, capacityPerUnit: 999999, baseLatencyMs: 8, costPerUnitUsd: 0 },
+      { id: 's5-lb', type: 'lb', label: 'AI Gateway LB', x: 300, y: 210, replicas: 1, capacityPerUnit: 120000, baseLatencyMs: 4, costPerUnitUsd: 120, lbAlgorithm: 'consistent-hash' },
+      { id: 's5-cache', type: 'cache', label: 'Semantic Cache', x: 520, y: 210, replicas: 1, capacityPerUnit: 65000, baseLatencyMs: 2, costPerUnitUsd: 160, cacheHitRate: 0.85 },
+      { id: 's5-gpu', type: 'gpu', label: 'GPU LLM Pool', x: 745, y: 210, replicas: 3, capacityPerUnit: 1800, baseLatencyMs: 190, costPerUnitUsd: 480 },
+    ],
+    solutionEdges: [
+      { id: 'se5-1', from: 's5-u', to: 's5-lb' },
+      { id: 'se5-2', from: 's5-lb', to: 's5-cache' },
+      { id: 'se5-3', from: 's5-cache', to: 's5-gpu' },
     ],
   },
 ];

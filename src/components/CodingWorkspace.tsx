@@ -3,11 +3,15 @@ import {
   ArrowLeft,
   BookOpen,
   Building2,
+  Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Compass,
   Cpu,
   Eye,
   EyeOff,
+  Link2,
   Lock,
   Microscope,
   Radar,
@@ -23,11 +27,15 @@ import { RichText } from './RichText';
 import { useLang } from '../i18n/LanguageContext';
 import { localizeCodingProblem } from '../i18n/localize';
 
+const DRAFT_STORAGE_KEY = 'corecraft_code_drafts_v1';
+
 interface CodingWorkspaceProps {
   problem: CodingProblem;
   isSolved: boolean;
   onSolved: (problemId: string) => void;
   onBack: () => void;
+  onPrevProblem?: () => void;
+  onNextProblem?: () => void;
 }
 
 type LeftTab = 'problem' | 'xray' | 'architecture';
@@ -37,6 +45,8 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
   isSolved,
   onSolved,
   onBack,
+  onPrevProblem,
+  onNextProblem,
 }) => {
   const { lang, pick } = useLang();
   const problem = useMemo(
@@ -47,7 +57,16 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
   const [activeTab, setActiveTab] = useState<LeftTab>('problem');
   const [strictMode, setStrictMode] = useState(false);
   const [hintsUnlocked, setHintsUnlocked] = useState(true);
-  const [codeByProblem, setCodeByProblem] = useState<Record<string, string>>({});
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [codeByProblem, setCodeByProblem] = useState<Record<string, string>>(() => {
+    try {
+      const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+      if (raw) return JSON.parse(raw) as Record<string, string>;
+    } catch {
+      // ignore storage errors
+    }
+    return {};
+  });
 
   const currentCode = codeByProblem[problem.id] ?? problem.starterCode;
 
@@ -55,6 +74,14 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
     setActiveTab('problem');
     setHintsUnlocked(!strictMode);
   }, [problem.id]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(codeByProblem));
+    } catch {
+      // ignore quota errors
+    }
+  }, [codeByProblem]);
 
   const handleToggleStrict = () => {
     const next = !strictMode;
@@ -66,7 +93,21 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
   };
 
   const handleUpdateCode = (next: string) => {
-    setCodeByProblem((prev) => ({ ...prev, [problem.id]: next }));
+    setCodeByProblem((prev) => {
+      if (next === problem.starterCode) {
+        const copy = { ...prev };
+        delete copy[problem.id];
+        return copy;
+      }
+      return { ...prev, [problem.id]: next };
+    });
+  };
+
+  const handleCopyLink = () => {
+    if (typeof window === 'undefined') return;
+    navigator.clipboard?.writeText(window.location.href).catch(() => {});
+    setCopiedLink(true);
+    window.setTimeout(() => setCopiedLink(false), 1800);
   };
 
   const trackLabel =
@@ -105,6 +146,37 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
         </div>
 
         <div className="workspace-topbar-right">
+          {onPrevProblem && onNextProblem && (
+            <div className="problem-nav-group">
+              <button
+                type="button"
+                className="btn-ghost-sm"
+                onClick={onPrevProblem}
+                title={pick('Bài trước', 'Previous problem')}
+                aria-label={pick('Bài trước', 'Previous problem')}
+              >
+                <ChevronLeft size={14} />
+              </button>
+              <button
+                type="button"
+                className="btn-ghost-sm"
+                onClick={onNextProblem}
+                title={pick('Bài tiếp theo', 'Next problem')}
+                aria-label={pick('Bài tiếp theo', 'Next problem')}
+              >
+                <ChevronRight size={14} />
+              </button>
+            </div>
+          )}
+          <button
+            type="button"
+            className="btn-ghost-sm"
+            onClick={handleCopyLink}
+            title={pick('Sao chép link trực tiếp bài này', 'Copy direct link to this problem')}
+          >
+            {copiedLink ? <Check size={13} className="text-emerald" /> : <Link2 size={13} />}
+            {copiedLink ? pick('Đã chép', 'Copied') : pick('Link', 'Link')}
+          </button>
           <button
             type="button"
             className={`mode-toggle-btn ${strictMode ? 'is-strict' : ''}`}

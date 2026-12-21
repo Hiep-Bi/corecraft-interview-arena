@@ -1,7 +1,8 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  Check,
   CheckCircle2,
   Cpu,
   DollarSign,
@@ -13,11 +14,13 @@ import {
   Play,
   Plus,
   RotateCcw,
+  Share2,
   ShieldAlert,
   Sliders,
   Sparkles,
   Trash2,
   Trophy,
+  Wand2,
   Zap,
 } from 'lucide-react';
 import {
@@ -43,6 +46,7 @@ import {
 
 const CANVAS_W = 860;
 const CANVAS_H = 440;
+const LAB_PASSED_KEY = 'corecraft_lab_passed_v1';
 
 const NODE_COLORS: Record<LabNodeType, string> = {
   users: 'cyan',
@@ -77,6 +81,16 @@ export const ArchitectureLabView: React.FC = () => {
   const [connectFromId, setConnectFromId] = useState<string | null>(null);
   const [isAnimating, setIsAnimating] = useState<boolean>(true);
   const [showHint, setShowHint] = useState<boolean>(false);
+  const [copiedScore, setCopiedScore] = useState<boolean>(false);
+  const [passedMissions, setPassedMissions] = useState<Set<string>>(() => {
+    try {
+      const raw = localStorage.getItem(LAB_PASSED_KEY);
+      if (raw) return new Set(JSON.parse(raw) as string[]);
+    } catch {
+      // ignore storage errors
+    }
+    return new Set();
+  });
 
   // Dragging an existing node on canvas
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -115,6 +129,50 @@ export const ArchitectureLabView: React.FC = () => {
     sim.successRatePct >= activeMission.targetSuccessPct &&
     sim.p99LatencyMs <= activeMission.targetMaxLatencyMs &&
     sim.monthlyCostUsd <= activeMission.targetMaxCostUsd;
+
+  useEffect(() => {
+    if (missionPassed && activeMission) {
+      setPassedMissions((prev) => {
+        if (prev.has(activeMission.id)) return prev;
+        const next = new Set(prev);
+        next.add(activeMission.id);
+        try {
+          localStorage.setItem(LAB_PASSED_KEY, JSON.stringify(Array.from(next)));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    }
+  }, [missionPassed, activeMission?.id]);
+
+  const loadReferenceSolution = () => {
+    if (!rawActiveMission) return;
+    setNodes(rawActiveMission.solutionNodes.map((n) => ({ ...n })));
+    setEdges(rawActiveMission.solutionEdges.map((e) => ({ ...e })));
+    setIncomingQps(rawActiveMission.trafficUsersQps);
+    setProfile(rawActiveMission.profile);
+    setSelectedNodeId(rawActiveMission.solutionNodes[1]?.id ?? null);
+    setConnectMode(false);
+    setConnectFromId(null);
+  };
+
+  const handleCopyScore = () => {
+    const title = activeMission
+      ? activeMission.title
+      : pick('CoreCraft Traffic Sandbox', 'CoreCraft Traffic Sandbox');
+    const url =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}${window.location.pathname}#/lab`
+        : 'https://hiep-bi.github.io/corecraft-interview-arena/#/lab';
+    const text = pick(
+      `⚡ CoreCraft Traffic Lab — ${title}\n✅ Kết quả: ${sim.successRatePct}% Success · p99 ${sim.p99LatencyMs}ms · $${sim.monthlyCostUsd}/mo (${incomingQps.toLocaleString()} QPS)\n👉 Thử sức miễn phí: ${url}`,
+      `⚡ CoreCraft Traffic Lab — ${title}\n✅ Result: ${sim.successRatePct}% Success · p99 ${sim.p99LatencyMs}ms · $${sim.monthlyCostUsd}/mo (${incomingQps.toLocaleString()} QPS)\n👉 Try it free: ${url}`
+    );
+    navigator.clipboard?.writeText(text).catch(() => {});
+    setCopiedScore(true);
+    window.setTimeout(() => setCopiedScore(false), 2000);
+  };
 
   const loadMission = (mission: LabMission) => {
     setActiveMissionId(mission.id);
@@ -302,19 +360,28 @@ export const ArchitectureLabView: React.FC = () => {
                 'Interactive Drag & Drop Traffic Lab'
               )}
             </strong>
+            <span className="lab-progress-chip">
+              <Trophy size={12} className="text-emerald" />
+              {passedMissions.size}/{LAB_MISSIONS.length}
+            </span>
           </div>
 
           <div className="mission-pills">
             {LAB_MISSIONS.map((rawM, idx) => {
               const m = localizeMission(rawM, lang);
+              const isCleared = passedMissions.has(m.id);
               return (
                 <button
                   key={m.id}
                   type="button"
-                  className={activeMissionId === m.id ? 'is-active' : ''}
+                  className={`${activeMissionId === m.id ? 'is-active' : ''} ${
+                    isCleared ? 'is-cleared' : ''
+                  }`}
                   onClick={() => loadMission(rawM)}
                 >
-                  <span className="m-idx">#{idx + 1}</span>
+                  <span className="m-idx">
+                    {isCleared ? '✓' : `#${idx + 1}`}
+                  </span>
                   <span>{m.badge}</span>
                 </button>
               );
@@ -399,6 +466,36 @@ export const ArchitectureLabView: React.FC = () => {
                 {showHint
                   ? pick('Ẩn gợi ý', 'Hide Hint')
                   : pick('Xem gợi ý', 'Show Hint')}
+              </button>
+              <button
+                type="button"
+                className="btn-ref-solution"
+                onClick={loadReferenceSolution}
+                title={pick(
+                  'Tải kiến trúc chuẩn Senior để xem cách vượt qua thử thách này',
+                  'Load Senior reference architecture to see how to pass this mission'
+                )}
+              >
+                <Wand2 size={13} />{' '}
+                {pick('Kiến trúc mẫu', 'Reference Solution')}
+              </button>
+              <button
+                type="button"
+                className="btn-ghost-sm"
+                onClick={handleCopyScore}
+                title={pick(
+                  'Sao chép kết quả & link Phòng Lab để chia sẻ',
+                  'Copy your architecture score & Lab link to share'
+                )}
+              >
+                {copiedScore ? (
+                  <Check size={13} className="text-emerald" />
+                ) : (
+                  <Share2 size={13} />
+                )}{' '}
+                {copiedScore
+                  ? pick('Đã chép!', 'Copied!')
+                  : pick('Khoe kết quả', 'Share Score')}
               </button>
             </div>
           </div>

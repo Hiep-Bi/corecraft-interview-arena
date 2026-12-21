@@ -3290,3 +3290,180 @@ button {
   background: var(--cyan-bg);
   color: var(--cyan);
 }
+
+/* Problem Prev/Next & Lab Reference Solution Controls */
+.problem-nav-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lab-progress-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #6ee7b7;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.mission-pills button.is-cleared {
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+.mission-pills button.is-cleared .m-idx {
+  color: #34d399;
+}
+
+.btn-ref-solution {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 7px;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.14);
+  color: #6ee7b7;
+  font-size: 12px;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+
+.btn-ref-solution:hover {
+  background: rgba(16, 185, 129, 0.24);
+  transform: translateY(-1px);
+}
+
+/* Mobile & Tablet Responsive Polish */
+@media (max-width: 768px) {
+  .top-nav {
+    height: auto;
+    padding: 10px 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .top-nav-links {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    justify-content: flex-start;
+  }
+
+  .top-nav-links button {
+    white-space: nowrap;
+    padding: 6px 11px;
+    font-size: 12.5px;
+  }
+
+  .top-nav-right {
+    margin-left: auto;
+    gap: 6px;
+  }
+
+  .score-pill span {
+    font-size: 12px;
+  }
+
+  .dashboard-shell,
+  .atlas-page,
+  .lab-page {
+    padding: 14px 12px 32px;
+  }
+
+  .hero-panel {
+    padding: 18px 16px;
+  }
+
+  .hero-panel h1 {
+    font-size: 22px;
+    line-height: 1.25;
+  }
+
+  .role-switcher {
+    grid-template-columns: 1fr;
+  }
+
+  .problems-grid,
+  .atlas-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .workspace-topbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .workspace-topbar-left,
+  .workspace-topbar-right {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .mission-brief {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .mission-targets {
+    justify-content: flex-start;
+  }
+
+  .lab-controls-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .lab-action-btns {
+    flex-wrap: wrap;
+  }
+
+  .lab-kpi-ribbon {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .lab-canvas {
+    min-height: 360px;
+    overflow-x: auto;
+  }
+
+  .arch-canvas {
+    min-height: 360px;
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 540px) {
+  .brand-text small {
+    display: none;
+  }
+
+  .lab-kpi-ribbon,
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pane-tabs {
+    overflow-x: auto;
+  }
+
+  .pane-tabs button {
+    white-space: nowrap;
+  }
+}

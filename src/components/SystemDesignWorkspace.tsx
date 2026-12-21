@@ -6,12 +6,16 @@ import {
   Brain,
   Building2,
   Calculator,
+  Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Cpu,
   Database,
   Footprints,
   HelpCircle,
   Layers,
+  Link2,
   Microscope,
   Radar,
   Scale,
@@ -32,6 +36,8 @@ interface SystemDesignWorkspaceProps {
   onSolved: (problemId: string) => void;
   onBack: () => void;
   onOpenLab?: () => void;
+  onPrevProblem?: () => void;
+  onNextProblem?: () => void;
 }
 
 export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
@@ -40,8 +46,11 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
   onSolved,
   onBack,
   onOpenLab,
+  onPrevProblem,
+  onNextProblem,
 }) => {
   const { lang, pick } = useLang();
+  const [copiedLink, setCopiedLink] = useState(false);
   const problem = React.useMemo(
     () => localizeSystemDesignProblem(rawProblem, lang),
     [rawProblem, lang]
@@ -208,7 +217,44 @@ export const SystemDesignWorkspace: React.FC<SystemDesignWorkspaceProps> = ({
           </div>
         </div>
 
-        <div className="workspace-topbar-right" style={{ display: 'flex', gap: 8 }}>
+        <div className="workspace-topbar-right" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {onPrevProblem && onNextProblem && (
+            <div className="problem-nav-group">
+              <button
+                type="button"
+                className="btn-ghost-sm"
+                onClick={onPrevProblem}
+                title={pick('Bài trước', 'Previous problem')}
+                aria-label={pick('Bài trước', 'Previous problem')}
+              >
+                <ChevronLeft size={14} />
+              </button>
+              <button
+                type="button"
+                className="btn-ghost-sm"
+                onClick={onNextProblem}
+                title={pick('Bài tiếp theo', 'Next problem')}
+                aria-label={pick('Bài tiếp theo', 'Next problem')}
+              >
+                <ChevronRight size={14} />
+              </button>
+            </div>
+          )}
+          <button
+            type="button"
+            className="btn-ghost-sm"
+            onClick={() => {
+              if (typeof window !== 'undefined') {
+                navigator.clipboard?.writeText(window.location.href).catch(() => {});
+              }
+              setCopiedLink(true);
+              window.setTimeout(() => setCopiedLink(false), 1800);
+            }}
+            title={pick('Sao chép link trực tiếp bài này', 'Copy direct link to this problem')}
+          >
+            {copiedLink ? <Check size={13} className="text-emerald" /> : <Link2 size={13} />}
+            {copiedLink ? pick('Đã chép', 'Copied') : 'Link'}
+          </button>
           {onOpenLab && (
             <button
               type="button"

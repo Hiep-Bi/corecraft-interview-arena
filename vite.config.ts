@@ -8,4 +8,34 @@ export default defineConfig({
     port: 5173,
     host: '127.0.0.1',
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            return 'vendor';
+          }
+          if (id.includes('/src/i18n/') || id.includes('\\src\\i18n\\')) {
+            return 'i18n-en';
+          }
+          if (
+            id.includes('aiCorePart') ||
+            id.includes('aiLldPart') ||
+            id.includes('aiSystemDesignPart')
+          ) {
+            return 'data-ai';
+          }
+          if (
+            id.includes('dsaProblems') ||
+            id.includes('lldProblems') ||
+            id.includes('systemDesignProblems') ||
+            id.includes('patternAtlas')
+          ) {
+            return 'data-swe';
+          }
+          return undefined;
+        },
+      },
+    },
+  },
 });

@@ -16,9 +16,51 @@ type ViewMode =
   | { type: 'atlas' }
   | { type: 'problem'; problemId: string };
 
+function parseHashToView(hash: string): ViewMode {
+  const clean = hash.replace(/^#\/?/, '').trim();
+  if (!clean) return { type: 'dashboard' };
+  if (clean === 'lab') return { type: 'lab' };
+  if (clean === 'atlas') return { type: 'atlas' };
+  if (clean.startsWith('problem/')) {
+    const id = decodeURIComponent(clean.slice('problem/'.length));
+    if (ALL_PROBLEMS.some((p) => p.id === id)) {
+      return { type: 'problem', problemId: id };
+    }
+  }
+  return { type: 'dashboard' };
+}
+
+function viewToHash(v: ViewMode): string {
+  if (v.type === 'lab') return '#/lab';
+  if (v.type === 'atlas') return '#/atlas';
+  if (v.type === 'problem') return `#/problem/${encodeURIComponent(v.problemId)}`;
+  return '#/';
+}
+
 export const App: React.FC = () => {
   const { lang, setLang, pick } = useLang();
-  const [view, setView] = useState<ViewMode>({ type: 'dashboard' });
+  const [view, setViewState] = useState<ViewMode>(() =>
+    parseHashToView(typeof window !== 'undefined' ? window.location.hash : '')
+  );
+
+  const setView = (next: ViewMode) => {
+    setViewState(next);
+    if (typeof window !== 'undefined') {
+      const targetHash = viewToHash(next);
+      if (window.location.hash !== targetHash) {
+        window.location.hash = targetHash;
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
+  };
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setViewState(parseHashToView(window.location.hash));
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
   const [solvedIds, setSolvedIds] = useState<Set<string>>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -46,10 +88,21 @@ export const App: React.FC = () => {
     });
   };
 
+  const activeProblemIndex =
+    view.type === 'problem'
+      ? ALL_PROBLEMS.findIndex((p) => p.id === view.problemId)
+      : -1;
   const activeProblem =
     view.type === 'problem'
-      ? ALL_PROBLEMS.find((p) => p.id === view.problemId) ?? ALL_PROBLEMS[0]
+      ? ALL_PROBLEMS[activeProblemIndex >= 0 ? activeProblemIndex : 0]
       : null;
+
+  const goRelativeProblem = (delta: -1 | 1) => {
+    if (activeProblemIndex < 0) return;
+    const nextIdx =
+      (activeProblemIndex + delta + ALL_PROBLEMS.length) % ALL_PROBLEMS.length;
+    setView({ type: 'problem', problemId: ALL_PROBLEMS[nextIdx].id });
+  };
 
   return (
     <div className="app-root">
@@ -154,6 +207,8 @@ export const App: React.FC = () => {
             isSolved={solvedIds.has(activeProblem.id)}
             onSolved={markSolved}
             onBack={() => setView({ type: 'dashboard' })}
+            onPrevProblem={() => goRelativeProblem(-1)}
+            onNextProblem={() => goRelativeProblem(1)}
           />
         )}
 
@@ -164,6 +219,8 @@ export const App: React.FC = () => {
             onSolved={markSolved}
             onBack={() => setView({ type: 'dashboard' })}
             onOpenLab={() => setView({ type: 'lab' })}
+            onPrevProblem={() => goRelativeProblem(-1)}
+            onNextProblem={() => goRelativeProblem(1)}
           />
         )}
       </main>
