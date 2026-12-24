@@ -1,13 +1,15 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  Box,
   Check,
   CheckCircle2,
   Cpu,
   DollarSign,
   Gauge,
   GripVertical,
+  Layers,
   Lightbulb,
   Link2,
   Pause,
@@ -48,6 +50,10 @@ const CANVAS_W = 860;
 const CANVAS_H = 440;
 const LAB_PASSED_KEY = 'corecraft_lab_passed_v1';
 
+const TrafficLab3D = lazy(() =>
+  import('./TrafficLab3D').then((m) => ({ default: m.TrafficLab3D }))
+);
+
 const NODE_COLORS: Record<LabNodeType, string> = {
   users: 'cyan',
   cdn: 'emerald',
@@ -77,6 +83,7 @@ export const ArchitectureLabView: React.FC = () => {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(
     LAB_MISSIONS[0].initialNodes[1]?.id ?? null
   );
+  const [viewMode, setViewMode] = useState<'3d' | '2d'>('3d');
   const [connectMode, setConnectMode] = useState<boolean>(false);
   const [connectFromId, setConnectFromId] = useState<string | null>(null);
   const [isAnimating, setIsAnimating] = useState<boolean>(true);
@@ -259,6 +266,33 @@ export const ArchitectureLabView: React.FC = () => {
     createNodeFromCatalog(item, dropX, dropY);
   };
 
+  const handleConnectNodeClick = (nodeId: string) => {
+    if (!connectFromId) {
+      setConnectFromId(nodeId);
+    } else if (connectFromId === nodeId) {
+      setConnectFromId(null);
+    } else {
+      const exists = edges.some((ed) => ed.from === connectFromId && ed.to === nodeId);
+      if (!exists) {
+        setEdges((prev) => [
+          ...prev,
+          { id: `edge-${Date.now()}-${Math.random()}`, from: connectFromId, to: nodeId },
+        ]);
+      }
+      setConnectFromId(null);
+    }
+  };
+
+  const handleMoveNode = (nodeId: string, x: number, y: number) => {
+    setNodes((prev) => prev.map((n) => (n.id === nodeId ? { ...n, x, y } : n)));
+  };
+
+  const handleDropCatalogType = (type: LabNodeType, x: number, y: number) => {
+    const item = localizedCatalog.find((c) => c.type === type);
+    if (!item) return;
+    createNodeFromCatalog(item, x, y);
+  };
+
   // Pointer drag for moving nodes smoothly on canvas
   const handleNodePointerDown = (
     e: React.PointerEvent<HTMLDivElement>,
@@ -267,22 +301,7 @@ export const ArchitectureLabView: React.FC = () => {
     e.stopPropagation();
 
     if (connectMode) {
-      if (!connectFromId) {
-        setConnectFromId(node.id);
-      } else if (connectFromId === node.id) {
-        setConnectFromId(null);
-      } else {
-        const exists = edges.some(
-          (ed) => ed.from === connectFromId && ed.to === node.id
-        );
-        if (!exists) {
-          setEdges((prev) => [
-            ...prev,
-            { id: `edge-${Date.now()}-${Math.random()}`, from: connectFromId, to: node.id },
-          ]);
-        }
-        setConnectFromId(null);
-      }
+      handleConnectNodeClick(node.id);
       return;
     }
 
@@ -533,6 +552,27 @@ export const ArchitectureLabView: React.FC = () => {
           </select>
 
           <div className="lab-action-btns">
+            <div
+              className="view-mode-toggle"
+              role="group"
+              aria-label={pick('Chế độ hiển thị 3D / 2D', '3D / 2D View Mode')}
+            >
+              <button
+                type="button"
+                className={viewMode === '3d' ? 'is-active' : ''}
+                onClick={() => setViewMode('3d')}
+              >
+                <Box size={13} /> 3D
+              </button>
+              <button
+                type="button"
+                className={viewMode === '2d' ? 'is-active' : ''}
+                onClick={() => setViewMode('2d')}
+              >
+                <Layers size={13} /> 2D
+              </button>
+            </div>
+
             <button
               type="button"
               className={`btn-connect-toggle ${connectMode ? 'is-active' : ''}`}
@@ -678,16 +718,47 @@ export const ArchitectureLabView: React.FC = () => {
             </div>
           </div>
 
-          {/* Interactive Drop & Drag Canvas */}
-          <div
-            ref={canvasRef}
-            className={`lab-canvas ${connectMode ? 'is-connect-mode' : ''}`}
-            onDragOver={handleCanvasDragOver}
-            onDrop={handleCanvasDrop}
-            onClick={() => {
-              if (!connectMode) setSelectedNodeId(null);
-            }}
-          >
+          {/* Interactive 3D Datacenter OR 2D Blueprint Canvas */}
+          {viewMode === '3d' ? (
+            <Suspense
+              fallback={
+                <div className="lab-3d-loading">
+                  <Box size={20} className="text-cyan" />
+                  <span>
+                    {pick(
+                      'Đang khởi tạo Phòng Lab 3D WebGL...',
+                      'Initializing 3D WebGL Datacenter...'
+                    )}
+                  </span>
+                </div>
+              }
+            >
+              <TrafficLab3D
+                nodes={nodes}
+                edges={edges}
+                sim={sim}
+                selectedNodeId={selectedNodeId}
+                connectMode={connectMode}
+                connectFromId={connectFromId}
+                isAnimating={isAnimating}
+                onSelectNode={setSelectedNodeId}
+                onConnectClick={handleConnectNodeClick}
+                onMoveNode={handleMoveNode}
+                onDeleteEdge={deleteEdge}
+                onDropCatalogItem={handleDropCatalogType}
+                onWebGLUnavailable={() => setViewMode('2d')}
+              />
+            </Suspense>
+          ) : (
+            <div
+              ref={canvasRef}
+              className={`lab-canvas ${connectMode ? 'is-connect-mode' : ''}`}
+              onDragOver={handleCanvasDragOver}
+              onDrop={handleCanvasDrop}
+              onClick={() => {
+                if (!connectMode) setSelectedNodeId(null);
+              }}
+            >
             <div className="canvas-guide-pill">
               {connectMode
                 ? connectFromId
@@ -862,7 +933,8 @@ export const ArchitectureLabView: React.FC = () => {
                 </div>
               );
             })}
-          </div>
+            </div>
+          )}
 
           {/* Real-Time Bottleneck Diagnostics */}
           <div className="lab-diagnostics">

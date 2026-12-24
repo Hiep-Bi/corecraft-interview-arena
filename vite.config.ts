@@ -9,9 +9,13 @@ export default defineConfig({
     host: '127.0.0.1',
   },
   build: {
+    chunkSizeWarningLimit: 700,
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (id.includes('node_modules/three') || id.includes('node_modules\\three')) {
+            return 'three-vendor';
+          }
           if (id.includes('node_modules')) {
             return 'vendor';
           }

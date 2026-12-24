@@ -5,4 +5,6 @@ dist/
 .env.local
 *.log
 *.mp4
+rust-ai-gateway/
+resumes/
 .DS_Store
